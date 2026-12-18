@@ -58,3 +58,10 @@ html{scroll-padding-top:92px}body{background:radial-gradient(ellipse at 76% 0%,c
 .nav-item:focus-visible,.theme-toggle:focus-visible,.control-button:focus-visible,.trade-button:focus-visible,.text-button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .nav-item[aria-current=location]{color:var(--text);background:var(--surface-raised);box-shadow:inset 0 -2px var(--accent)}
 @media(min-width:761px){.nav{scrollbar-width:none}.nav::-webkit-scrollbar{display:none}}
+
+/* Distinguish the live valuation mark from the closed-candle order reference. */
+.execution-price-time{display:block;margin-top:4px;color:var(--subtle);font:7px var(--mono);letter-spacing:.6px}
+.wallet-position{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+.wallet-position span:nth-of-type(2){line-height:1.5}
+.metric-context{white-space:nowrap}
+@media(max-width:460px){.wallet-position{grid-template-columns:1fr 1.2fr}}
