@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b0d10">
+  <meta name="description" content="LSTM-Pulse — BTC/USDT forecasting and paper-trading workstation.">
+  <title>LSTM-Pulse — Market workstation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="#" aria-label="LSTM Pulse home"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>LSTM<span class="brand-light">/PULSE</span></span></a>
+    <div class="workspace-label">WORKSPACE</div>
+    <nav class="nav">
+      <a class="nav-item active" href="#overview"><span class="nav-icon">◫</span> Overview <span class="nav-indicator"></span></a>
+      <a class="nav-item" href="#market"><span class="nav-icon">⌁</span> Market data</a>
+      <a class="nav-item" href="#activity"><span class="nav-icon">↗</span> Trade activity</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="connection-card"><div class="connection-top"><span class="live-dot"></span><span>SIMULATION MODE</span></div><p>Virtual funds only.<br>No exchange orders are placed.</p></div>
+      <div class="profile"><div class="avatar">LP</div><div><strong>Paper account</strong><small>Local session</small></div><span class="profile-menu">···</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar"><div class="breadcrumb">WORKSPACE <span>/</span> <b>OVERVIEW</b></div><div class="topbar-right"><span class="market-status"><span class="live-dot"></span><span id="connection-label">Connecting to market</span></span><span class="top-divider"></span><span class="clock" id="clock">--:--:-- UTC</span></div></header>
+    <section class="page-heading" id="overview"><div><div class="eyebrow"><span class="eyebrow-line"></span> PAPER TRADING TERMINAL <span class="version">V 0.1</span></div><h1>Market overview<span class="heading-period">.</span></h1><p class="subtitle">A clear view of the market. A controlled space to test a model.</p></div><div class="heading-actions"><span class="pair-pill"><span class="coin-icon">₿</span> BTC <span class="slash">/</span> USDT <span class="caret">⌄</span></span><span class="session-pill"><span class="live-dot"></span> PAPER SESSION</span></div></section>
+
+    <section class="metrics-grid" aria-label="Account metrics">
+      <article class="metric-card balance-card"><div class="metric-label">PORTFOLIO VALUE <span class="info">i</span></div><div class="metric-value" id="equity">$10,000.00</div><div class="metric-foot"><span class="neutral-tag" id="equity-change">— 0.00%</span><span>Starting balance $10,000</span></div><div class="balance-spark" aria-hidden="true"><svg viewBox="0 0 180 54" preserveAspectRatio="none"><path d="M0 42 C18 40 21 25 38 31 S58 43 74 27 S99 32 113 20 S139 30 151 14 S169 20 180 5" /></svg></div></article>
+      <article class="metric-card"><div class="metric-label">AVAILABLE USDT</div><div class="metric-value" id="usdt">$10,000.00</div><div class="metric-foot"><span class="metric-note">Ready to deploy</span><span class="metric-symbol">◎</span></div></article>
+      <article class="metric-card"><div class="metric-label">BTC HOLDINGS</div><div class="metric-value" id="btc">0.000000</div><div class="metric-foot"><span class="metric-note">Spot position</span><span class="metric-symbol">₿</span></div></article>
+      <article class="metric-card"><div class="metric-label">UNREALIZED P&amp;L</div><div class="metric-value" id="pnl">$0.00</div><div class="metric-foot"><span class="metric-note">Since session start</span><span class="metric-symbol">↗</span></div></article>
+    </section>
+
+    <section class="content-grid" id="market">
+      <article class="panel chart-panel"><div class="panel-header"><div><div class="section-kicker">MARKET / SPOT</div><h2>BTC / USDT <span class="exchange-label">BINANCE</span></h2></div><div class="chart-tools"><span class="timeframe active">1S</span><span class="timeframe">1M</span><span class="timeframe">5M</span><span class="timeframe">1H</span><button class="icon-button" title="Chart settings">⚙</button></div></div>
+        <div class="price-row"><div class="current-price" id="market-price">$—</div><div class="price-change" id="market-change">Waiting for feed</div><div class="price-meta">LAST TRADE <span id="last-update">—</span></div></div>
+        <div class="chart-wrap"><div class="chart-y-labels"><span id="axis-top">—</span><span id="axis-mid">—</span><span id="axis-bottom">—</span></div><canvas id="price-chart" aria-label="BTC USDT recent price chart"></canvas><div class="chart-watermark">LSTM<span>/</span>PULSE</div><div class="chart-empty" id="chart-empty">Waiting for public BTC/USDT market data…</div></div>
+        <div class="chart-footer"><span><i class="legend-dot price-dot"></i> BTC/USDT · LAST TRADE</span><span>PUBLIC MARKET FEED <b id="feed-state">CONNECTING</b></span></div>
+      </article>
+
+      <article class="panel signal-panel"><div class="panel-header"><div><div class="section-kicker">MODEL OUTPUT / LIVE</div><h2>Signal monitor</h2></div><span class="model-status"><span class="status-dot"></span> STANDBY</span></div>
+        <div class="signal-display"><div class="signal-orbit"><div class="orbit-ring"></div><div class="signal-core"><span id="signal-arrow">—</span></div></div><div class="signal-word" id="signal-word">HOLD</div><div class="signal-caption" id="signal-caption">Waiting for model inference</div></div>
+        <div class="signal-stats"><div><span>FORECAST MOVE</span><b id="forecast">—</b></div><div><span>CONFIDENCE</span><b id="confidence">—</b></div></div>
+        <div class="signal-note"><span class="note-icon">i</span><p>Signals will be generated by the LSTM model when the model engine is connected. No predictive performance is implied by this preview.</p></div>
+      </article>
+    </section>
+
+    <section class="lower-grid">
+      <article class="panel trading-panel"><div class="panel-header"><div><div class="section-kicker">EXECUTION / SIMULATED</div><h2>Paper trading</h2></div><span class="simulation-tag">VIRTUAL WALLET</span></div>
+        <div class="trade-summary"><div><span>ORDER SIZE</span><b>0.010000 <small>BTC</small></b></div><div><span>EST. NOTIONAL</span><b id="notional">—</b></div></div>
+        <div class="trade-buttons"><button class="trade-button buy" id="buy-btn" disabled><span>↗</span> Buy BTC</button><button class="trade-button sell" id="sell-btn" disabled><span>↘</span> Sell BTC</button></div>
+        <div class="bot-control"><div><strong>Automated execution</strong><small id="bot-description">Model engine not connected</small></div><button class="toggle" id="bot-toggle" aria-label="Toggle automated execution" aria-pressed="false" disabled><span></span></button></div>
+        <div class="risk-note">MANUAL ORDERS ARE SIMULATED · 0.10% ESTIMATED FEE</div>
+      </article>
+      <article class="panel activity-panel" id="activity"><div class="panel-header"><div><div class="section-kicker">ACCOUNT / HISTORY</div><h2>Recent activity</h2></div><button class="text-button" id="clear-history">Clear history <span>↗</span></button></div>
+        <div class="table-wrap"><table><thead><tr><th>TYPE</th><th>PRICE</th><th>QUANTITY</th><th>TIME</th></tr></thead><tbody id="trade-rows"><tr class="empty-row"><td colspan="4"><span class="empty-icon">⌁</span>No trades yet. Your simulated orders will appear here.</td></tr></tbody></table></div><div class="activity-foot"><span id="trade-count">0 RECORDS</span><span>LOCAL SESSION HISTORY</span></div>
+      </article>
+    </section>
+    <footer class="footer"><span> LSTM-PULSE <span class="footer-muted">· EDUCATIONAL PAPER-TRADING ENVIRONMENT</span></span><span>MARKET DATA PROVIDED BY BINANCE PUBLIC STREAM</span></footer>
+  </main>
+</div>
+<script src="app.js"></script>
+</body></html>
