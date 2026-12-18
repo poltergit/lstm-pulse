@@ -73,7 +73,7 @@
         <div class="trade-buttons"><button class="trade-button buy" id="buy-btn" disabled><span>↗</span> Buy BTC</button><button class="trade-button sell" id="sell-btn" disabled><span>↘</span> Sell BTC</button></div>
         <div class="bot-control"><div><strong>Automated execution</strong><small id="bot-description">Stopped · signals are monitor-only</small></div><span class="bot-status stopped" id="bot-status">STOPPED</span></div>
         <div class="bot-actions"><button class="control-button start" id="bot-start" type="button">Start bot</button><button class="control-button" id="bot-stop" type="button" disabled>Stop</button><button class="control-button reset" id="wallet-reset" type="button">Reset wallet</button></div>
-        <div class="strategy-readout"><span>BUY ≥ <b id="buy-threshold-label">+0.050%</b></span><span>SELL ≤ <b id="sell-threshold-label">−0.050%</b></span><span>FEE <b>0.10%</b></span></div>
+        <div class="strategy-readout"><label>BUY ≥ <input id="buy-threshold-input" class="threshold-input" type="number" step="0.01" min="0" value="0.05">%</label><label>SELL ≤ <input id="sell-threshold-input" class="threshold-input" type="number" step="0.01" max="0" value="-0.05">%</label><span>FEE <b>0.10%</b></span></div>
         <div class="risk-note">MANUAL ORDERS ARE SIMULATED · 0.10% ESTIMATED FEE</div>
       </article>
       <article class="panel activity-panel" id="activity"><div class="panel-header"><div><div class="section-kicker">ACCOUNT / HISTORY</div><h2>Recent activity</h2></div><button class="text-button" id="clear-history">Clear history <span>↗</span></button></div>
