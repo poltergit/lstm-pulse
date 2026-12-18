@@ -164,13 +164,16 @@ function runBot(candle){
  else if(S.signal==="SELL"&&S.btc>0){let q=Math.min(Number($("order-size").value),S.btc);if(!order("SELL",candle.close,S.move,"BOT",q))$("bot-description").textContent="SELL skipped · no BTC"}
  else $("bot-description").textContent=S.signal==="HOLD"?"Running · HOLD · no order":"Running · signal blocked by wallet balance";
 }
+let refreshTimer=null;
+function refreshDelay(){const interval=MS[C.effectiveInterval]||1000;return interval<=1000?1200:interval<=60000?5000:interval<=300000?10000:interval<=900000?15000:30000;}
+function scheduleRefresh(delay){clearTimeout(refreshTimer);refreshTimer=setTimeout(refresh,delay);}
 async function refresh(){
  if(S.busy)return;S.busy=true;
  try{const cs=await candles();if(!cs.length)throw Error("No closed candles returned.");
  S.candles=cs;S.close=cs.at(-1).close;const changed=train(cs);predictionMetrics(cs);
  if(changed)runBot(cs.at(-1));$("last-update").textContent=time(cs.at(-1).time);drawChart();wallet();
  }catch(e){$("candle-feed-state").textContent="HISTORY ERROR";$("candle-feed-state").className="feed-pill error";$("candle-feed-detail").textContent=e.message;$("model-empty").hidden=false;$("model-empty").textContent=e.message;if(S.last){$("model-status-label").textContent="LAST RUN · STALE";$("model-status").classList.add("active");$("model-run-state").textContent="LAST PASS · STALE DATA";$("model-run-state").className="feed-pill error";$("signal-caption").textContent="Showing the last completed forecast; historical feed needs attention.";}else{$("model-status-label").textContent="MODEL WAITING";$("model-status").classList.remove("active");$("model-run-state").textContent="NO MODEL RUN";$("model-run-state").className="feed-pill error";$("signal-caption").textContent="Forecast unavailable · historical candles have not loaded.";$("signal-word").textContent="—";$("signal-arrow").textContent="—";$("forecast").textContent="—";$("model-detail").textContent="The model has not run because completed candle data is unavailable.";$("forecast-detail").textContent="No forecast is being presented.";}drawChart();}
- finally{S.busy=false}
+ finally{S.busy=false;scheduleRefresh(S.candles.length?refreshDelay():5000)}
 }
 function bot(on){
  S.bot=on;$("bot-status").textContent=on?"RUNNING":"STOPPED";$("bot-status").className="bot-status "+(on?"running":"stopped");
@@ -186,11 +189,11 @@ $("wallet-reset").addEventListener("click",()=>{if(confirm("Reset to 10,000 USDT
 $("order-size").addEventListener("input",wallet);
 $("buy-threshold-input").addEventListener("change",e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v>=0)C.buy=v/100;else e.target.value=(C.buy*100).toFixed(2)});
 $("sell-threshold-input").addEventListener("change",e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v<=0)C.sell=v/100;else e.target.value=(C.sell*100).toFixed(2)});
-$("timeframe-select").addEventListener("change",e=>{if(!MS[e.target.value])return;C.interval=e.target.value;resetModel();S.candles=[];refresh()});
+$("timeframe-select").addEventListener("change",e=>{if(!MS[e.target.value])return;C.interval=e.target.value;resetModel();S.candles=[];clearTimeout(refreshTimer);refresh()});
 $("clear-history").addEventListener("click",()=>{S.trades=[];tradesUI()});
 const graph=createUnrollGraph({canvas:$("unroll-canvas"),stage:$("unroll-stage"),tip:$("unroll-tip")});
 $("graph-zoom-in").addEventListener("click",()=>graph.zoomBy(1.25));$("graph-zoom-out").addEventListener("click",()=>graph.zoomBy(.8));$("graph-reset").addEventListener("click",()=>graph.reset());
 window.addEventListener("resize",drawChart);
 const themeButton=$("theme-toggle");themeButton.addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=next;themeButton.setAttribute("aria-label","Switch to "+(next==="dark"?"light":"dark")+" theme");themeButton.textContent=next==="dark"?"☼":"◐";localStorage.setItem("lstm-pulse-theme",next);drawChart();});
 const savedTheme=localStorage.getItem("lstm-pulse-theme");if(savedTheme==="light"){document.documentElement.dataset.theme="light";themeButton.textContent="◐";}
-connect();refresh();setInterval(refresh,1500);wallet();tradesUI();bot(false);
+connect();refresh();wallet();tradesUI();bot(false);
