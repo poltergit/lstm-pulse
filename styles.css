@@ -31,3 +31,16 @@ html{scroll-padding-top:92px}body{background:radial-gradient(ellipse at 76% 0%,c
 
 /* Chart key: observed close at the forecast boundary. */
 .legend-dot{display:inline-block;width:7px;height:7px;margin:0 8px 0 3px;vertical-align:middle;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+
+/* Execution feedback: make every strategy evaluation and simulated fill legible. */
+.execution-feedback{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:11px;margin-top:16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-raised)}
+.feedback-mark{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:50%;color:var(--accent);font:15px var(--mono)}
+.execution-feedback strong{display:block;color:var(--text);font-size:9px;font-weight:700}
+.execution-feedback p{margin:3px 0 0;color:var(--muted);font-size:9px;line-height:1.5}
+.execution-feedback time{align-self:start;color:var(--subtle);font:8px var(--mono);white-space:nowrap}
+.execution-feedback[data-state=success]{border-color:color-mix(in srgb,var(--green) 40%,var(--line))}
+.execution-feedback[data-state=success] .feedback-mark{color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,var(--line))}
+.execution-feedback[data-state=warning]{border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
+.execution-feedback[data-state=warning] .feedback-mark{color:var(--red)}
+.execution-feedback[data-state=idle] .feedback-mark{color:var(--blue)}
+@media(max-width:460px){.execution-feedback{grid-template-columns:26px minmax(0,1fr)}.execution-feedback time{grid-column:2}}
