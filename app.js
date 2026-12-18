@@ -147,8 +147,9 @@ function predictionMetrics(cs){
  $("prediction-check").textContent=S.scored.length+" evaluated · LSTM MAPE "+num(m("p"),4)+"% · repeat-close baseline "+num(m("base"),4)+"%.";
 }
 function tradesUI(){
- const b=$("trade-rows");b.innerHTML=S.trades.length?S.trades.slice(0,40).map(t=>`<tr><td>${t.time}</td><td class="${t.side==="BUY"?"type-buy":"type-sell"}">${t.side}</td><td>${money(t.price)}</td><td>${num(t.qty,6)}</td><td>${t.move>=0?"+":""}${num(t.move,3)}%</td><td>${money(t.usdt)}</td><td>${num(t.btc,6)}</td></tr>`).join(""):'<tr class="empty-row"><td colspan="7">No simulated orders yet. Start the bot or place a manual paper order.</td></tr>';
+ const b=$("trade-rows");b.innerHTML=S.trades.length?S.trades.slice(0,40).map(t=>`<tr><td>${t.time}</td><td class="${t.side==="BUY"?"type-buy":"type-sell"}">${t.side}</td><td>${money(t.price)}</td><td>${num(t.qty,6)}</td><td>${t.move>=0?"+":""}${num(t.move,3)}%</td><td>${money(t.fee)}</td><td><span class="source-tag">${t.source==="BOT"?"AUTO":"MANUAL"}</span></td><td>${money(t.usdt)}</td><td>${num(t.btc,6)}</td></tr>`).join(""):'<tr class="empty-row"><td colspan="7">No simulated orders yet. Start the bot or place a manual paper order.</td></tr>';
  $("trade-count").textContent=S.trades.length+" RECORDS";
+ $("clear-history").disabled=!S.trades.length;
 }
 function executionFeedback(title,detail,state="idle"){
  const box=$("execution-feedback");if(!box)return;
@@ -162,7 +163,7 @@ function order(side,price,move,source="MANUAL",qty=Number($("order-size").value)
  if(side==="BUY"&&S.usdt<gross+fee){executionFeedback("BUY not placed","Insufficient USDT for the selected quantity and simulated fee.","warning");return false;}
  if(side==="SELL"&&S.btc+1e-10<qty){executionFeedback("SELL not placed","The virtual BTC position is smaller than the requested quantity.","warning");return false;}
  if(side==="BUY"){S.usdt-=gross+fee;S.btc+=qty}else{S.btc-=qty;S.usdt+=gross-fee}
- S.trades.unshift({time:new Date().toLocaleString(),side,price,qty,move,usdt:S.usdt,btc:S.btc,source});
+ S.trades.unshift({time:new Date().toLocaleString(),side,price,qty,move,fee,usdt:S.usdt,btc:S.btc,source});
  tradesUI();wallet();executionFeedback(side+" order simulated",source+" fill · "+num(qty,6)+" BTC at "+money(price)+" · fee "+money(fee)+".","success");return true;
 }
 function runBot(candle){
