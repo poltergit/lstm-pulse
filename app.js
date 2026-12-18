@@ -158,7 +158,7 @@ function renderModel({ samples, close, forecast, trainedAt }) {
   const finalPrice = forecast[forecast.length - 1];
   const move = (finalPrice / close - 1) * 100;
   const signal = move >= CONFIG.buyThreshold * 100 ? "BUY" : move <= CONFIG.sellThreshold * 100 ? "SELL" : "HOLD";
-  $("model-status").textContent = "MODEL ACTIVE";
+  $("model-status-label").textContent = "MODEL ACTIVE";
   $("model-status").classList.add("active");
   $("signal-word").textContent = signal;
   $("signal-arrow").textContent = signal === "BUY" ? "↗" : signal === "SELL" ? "↘" : "—";
@@ -197,7 +197,7 @@ async function refreshModel() {
     state.lastModelError = null;
   } catch (error) {
     state.lastModelError = error;
-    $("model-status").textContent = "MODEL WAITING";
+    $("model-status-label").textContent = "MODEL WAITING";
     $("model-status").classList.remove("active");
     $("signal-caption").textContent = error.message;
     $("model-detail").textContent = "Forecast unavailable until market candles load successfully.";
