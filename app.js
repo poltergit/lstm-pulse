@@ -1,245 +1,141 @@
 import { TinyLSTM } from "./tiny-lstm.js";
-
-const $ = (id) => document.getElementById(id);
-const CONFIG = { symbol: "BTCUSDT", interval: "1s", candleCount: 300, window: 20, horizon: 20, epochs: 30, learningRate: 0.005, buyThreshold: 0.0005, sellThreshold: -0.0005, feeRate: 0.001 };
-const state = {
-  price: 0, previous: 0, prices: [], trades: [], usdt: 10000, btc: 0,
-  startEquity: 10000, connected: false, socket: null, orderSize: 0.01,
-  candles: [], model: null, norm: null, trainedAt: null, forecast: [],
-  predictions: new Map(), training: false, lastModelError: null
-};
-const money = n => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
-const number = (n, d = 2) => Number(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-const fmtTime = ms => new Date(ms).toLocaleTimeString();
-
-function updateClock() { $("clock").textContent = new Date().toISOString().slice(11, 19) + " UTC"; }
-setInterval(updateClock, 1000); updateClock();
-
-function updateWallet() {
-  const equity = state.usdt + state.btc * state.price;
-  const pnl = equity - state.startEquity;
-  $("equity").textContent = money(equity);
-  $("usdt").textContent = money(state.usdt);
-  $("btc").textContent = number(state.btc, 6);
-  $("pnl").textContent = (pnl < 0 ? "−" : "+") + money(Math.abs(pnl));
-  $("pnl").className = "metric-value " + (pnl > 0 ? "positive" : pnl < 0 ? "negative" : "");
-  $("equity-change").textContent = (pnl >= 0 ? "+" : "") + number(pnl / state.startEquity * 100, 2) + "%";
-  $("equity-change").className = "neutral-tag " + (pnl > 0 ? "positive" : pnl < 0 ? "negative" : "");
-  $("notional").textContent = state.price ? money(state.price * state.orderSize) : "—";
-  $("buy-btn").disabled = !state.connected || state.price <= 0;
-  $("sell-btn").disabled = !state.connected || state.price <= 0 || state.btc < state.orderSize;
+import { createUnrollGraph } from "./unroll-graph.js";
+const $=id=>document.getElementById(id);
+const C={symbol:"BTCUSDT",interval:"1s",limit:300,window:20,horizon:20,epochs:30,lr:.005,buy:.0005,sell:-.0005,initial:10000,fee:.001};
+const MS={"1s":1000,"1m":60000,"5m":300000,"15m":900000,"1h":3600000};
+const S={price:0,prev:0,close:0,prices:[],trades:[],usdt:10000,btc:0,connected:false,bot:false,model:new TinyLSTM(),norm:null,trained:null,forecast:[],move:0,signal:"HOLD",last:null,candles:[],predictions:new Map(),scored:[],busy:false,lastTradeCandle:null};
+const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number.isFinite(n)?n:0);
+const num=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const time=t=>new Date(t).toLocaleTimeString();
+$("clock").textContent="--:--:-- UTC";setInterval(()=>$("clock").textContent=new Date().toISOString().slice(11,19)+" UTC",1000);
+function equity(){return S.usdt+S.btc*(S.close||S.price||0)}
+function wallet(){
+ const e=equity(),p=e-10000,q=Number($("order-size").value)||.01,px=S.close;
+ $("equity").textContent=money(e);$("usdt").textContent=money(S.usdt);$("btc").textContent=num(S.btc,6);
+ $("pnl").textContent=(p>=0?"+":"−")+money(Math.abs(p));$("pnl").className="metric-value "+(p>0?"positive":p<0?"negative":"");
+ $("equity-change").textContent=(p>=0?"+":"")+num(p/10000*100,2)+"%";
+ $("equity-change").className="neutral-tag "+(p>0?"positive":p<0?"negative":"");
+ $("notional").textContent=px?money(px*q):"—";$("position-state").textContent=S.btc>0?"HOLDING BTC":"HOLDING CASH";
+ $("execution-price").textContent=px?money(px):"Waiting for candle close";
+ $("buy-btn").disabled=!px||S.usdt<px*q*(1+C.fee);$("sell-btn").disabled=!px||S.btc<q;
 }
-
-function setConnection(ok) {
-  state.connected = ok;
-  $("connection-label").textContent = ok ? "Market feed connected" : "Market feed disconnected";
-  $("feed-state").textContent = ok ? "CONNECTED" : "RECONNECTING";
-  $("chart-empty").style.display = state.prices.length ? "none" : "grid";
-  updateWallet();
+function setConnection(ok){S.connected=ok;$("connection-label").textContent=ok?"Market feed connected":"Market feed reconnecting";$("feed-state").textContent=ok?"CONNECTED":"RECONNECTING";}
+function livePrice(p){
+ if(!Number.isFinite(p)||p<=0)return;S.prev=S.price;S.price=p;S.prices.push(p);if(S.prices.length>180)S.prices.shift();
+ $("market-price").textContent=money(p);let d=S.prev?(p/S.prev-1)*100:0;
+ $("market-change").textContent=S.prev?(d>=0?"+":"")+num(d,3)+"% from previous tick":"Live price";
+ $("market-change").className="price-change "+(d>0?"positive":d<0?"negative":"");$("last-update").textContent=time(Date.now());wallet();
 }
-
-function drawChart() {
-  const canvas = $("price-chart"), rect = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  if (!rect.width || !rect.height) return;
-  canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
-  const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
-  const w = rect.width, h = rect.height, data = state.prices.slice(-90);
-  ctx.clearRect(0, 0, w, h);
-  for (let i = 0; i < 4; i++) {
-    const y = 8 + i * (h - 20) / 3;
-    ctx.beginPath(); ctx.strokeStyle = "#252c34"; ctx.lineWidth = 1; ctx.setLineDash([3, 5]);
-    ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-  }
-  if (data.length < 2) return;
-  let min = Math.min(...data), max = Math.max(...data), pad = (max - min) * 0.18 || 1;
-  min -= pad; max += pad;
-  const pts = data.map((v, i) => ({ x: i / (data.length - 1) * w, y: h - 10 - (v - min) / (max - min) * (h - 20) }));
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, "rgba(182,243,106,.16)"); grad.addColorStop(1, "rgba(182,243,106,0)");
-  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
-  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
-  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
-  ctx.strokeStyle = "#b6f36a"; ctx.lineWidth = 1.7; ctx.stroke();
-  const last = pts[pts.length - 1]; ctx.beginPath(); ctx.arc(last.x, last.y, 3, 0, Math.PI * 2);
-  ctx.fillStyle = "#b6f36a"; ctx.fill();
-  $("axis-top").textContent = number(max, 0); $("axis-mid").textContent = number((max + min) / 2, 0); $("axis-bottom").textContent = number(min, 0);
+function connect(){
+ try{const ws=new WebSocket("wss://stream.binance.com:9443/ws/btcusdt@trade");
+ ws.onopen=()=>setConnection(true);ws.onmessage=e=>{try{const x=JSON.parse(e.data);livePrice(+x.p)}catch(_){}};
+ ws.onerror=()=>setConnection(false);ws.onclose=()=>{setConnection(false);setTimeout(connect,3500)};S.socket=ws;
+ }catch(_){setConnection(false);setTimeout(connect,5000)}
 }
-
-function onTrade(price) {
-  if (!Number.isFinite(price) || price <= 0) return;
-  state.previous = state.price; state.price = price; state.prices.push(price);
-  if (state.prices.length > 180) state.prices.shift();
-  $("market-price").textContent = money(price);
-  const delta = state.previous ? (price - state.previous) / state.previous * 100 : 0;
-  $("market-change").textContent = state.previous ? (delta >= 0 ? "+" : "") + number(delta, 3) + "% from previous tick" : "Live price";
-  $("market-change").className = "price-change " + (delta > 0 ? "positive" : delta < 0 ? "negative" : "");
-  $("last-update").textContent = new Date().toLocaleTimeString();
-  $("chart-empty").style.display = "none"; drawChart(); updateWallet();
+async function candles(){
+ const u=`https://api.binance.com/api/v3/klines?symbol=${C.symbol}&interval=${C.interval}&limit=${C.limit}`;
+ const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw Error("Binance candle endpoint HTTP "+r.status);
+ const rows=await r.json();return rows.filter(x=>+x[6]<Date.now()).map(x=>({time:+x[0],open:+x[1],high:+x[2],low:+x[3],close:+x[4]})).filter(x=>x.close>0);
 }
-
-function connectMarket() {
-  try {
-    const socket = new WebSocket("wss://stream.binance.com:9443/ws/btcusdt@trade");
-    state.socket = socket;
-    socket.onopen = () => setConnection(true);
-    socket.onmessage = event => {
-      try { const data = JSON.parse(event.data); if (data.p) onTrade(Number(data.p)); } catch (_) {}
-    };
-    socket.onerror = () => setConnection(false);
-    socket.onclose = () => { setConnection(false); setTimeout(connectMarket, 3500); };
-  } catch (_) { setConnection(false); setTimeout(connectMarket, 5000); }
+function resetModel(){S.model=new TinyLSTM();S.norm=null;S.trained=null;S.forecast=[];S.last=null;S.predictions.clear();S.scored=[];S.lastTradeCandle=null;}
+function train(cs){
+ if(cs.length<C.window+3)throw Error("Waiting for enough closed candles.");
+ const last=cs.at(-1);if(last.time===S.trained)return false;
+ const close=cs.map(x=>x.close),rets=close.slice(1).map((x,i)=>x/close[i]-1);
+ if(!S.norm){const mean=rets.reduce((a,b)=>a+b,0)/rets.length,variance=rets.reduce((a,b)=>a+(b-mean)**2,0)/rets.length;S.norm={mean,std:Math.sqrt(variance)||1e-9}}
+ const {mean,std}=S.norm,z=rets.map(x=>(x-mean)/std),samples=[];
+ for(let i=0;i+C.window<z.length;i++)samples.push({x:z.slice(i,i+C.window),y:z[i+C.window]});
+ for(let e=0;e<C.epochs;e++)for(const x of samples)S.model.trainStep(x.x,x.y,C.lr);
+ const seq=z.slice(-C.window),first=S.model.forward(seq);let px=close.at(-1);const future=[];
+ const add=r=>{px*=1+r*std+mean;future.push(px)};
+ add(first.yPred);seq.push(first.yPred);seq.shift();
+ for(let i=1;i<C.horizon;i++){const y=S.model.forward(seq).yPred;add(y);seq.push(y);seq.shift()}
+ S.trained=last.time;S.forecast=future;S.close=last.close;S.move=(future.at(-1)/last.close-1)*100;
+ S.signal=S.move>=C.buy*100?"BUY":S.move<=C.sell*100?"SELL":"HOLD";
+ S.predictions.set(last.time+MS[C.interval],future[0]);
+ while(S.predictions.size>1500)S.predictions.delete(S.predictions.keys().next().value);
+ const f=first.cache.at(-1);
+ S.last={...f,x:seq.at(-1),yNorm:first.yPred,cache:first.cache,closes:close.slice(-C.window),windows:samples.length};
+ modelUI(last,samples.length);return true;
 }
-
-async function fetchClosedCandles() {
-  const url = `https://api.binance.com/api/v3/klines?symbol=${CONFIG.symbol}&interval=${CONFIG.interval}&limit=${CONFIG.candleCount}`;
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) throw new Error(`Binance candle endpoint returned HTTP ${response.status}`);
-  const rows = await response.json();
-  const now = Date.now();
-  return rows.filter(row => Number(row[6]) < now).map(row => ({
-    time: Number(row[0]), open: Number(row[1]), high: Number(row[2]),
-    low: Number(row[3]), close: Number(row[4])
-  })).filter(c => Number.isFinite(c.close) && c.close > 0);
+function modelUI(last,samples){
+ $("model-status-label").textContent="MODEL ACTIVE";$("model-status").classList.add("active");
+ $("signal-word").textContent=S.signal;$("signal-word").className="signal-word "+S.signal.toLowerCase();
+ $("signal-arrow").textContent=S.signal==="BUY"?"↗":S.signal==="SELL"?"↘":"—";
+ $("signal-caption").textContent="20-step projection · "+(S.move>=0?"+":"")+num(S.move,3)+"%";
+ $("forecast").textContent=(S.move>=0?"+":"")+num(S.move,3)+"%";$("confidence").textContent="Not calibrated";
+ $("model-detail").textContent=samples+" training windows · 30 epochs · "+C.interval+" candles";
+ $("forecast-detail").textContent="Endpoint "+money(S.forecast.at(-1))+" · last closed "+money(last.close);
+ $("signal-note-text").textContent="Experimental forecast; not a validated trading recommendation. Confidence is not calibrated.";
+ gates();drawChart();wallet();
 }
-
-function resetModel() {
-  state.model = new TinyLSTM();
-  state.norm = null;
-  state.trainedAt = null;
-  state.forecast = [];
-  state.predictions.clear();
+function gates(){
+ if(!S.last)return;const n=S.last;
+ for(const [k,v] of Object.entries({f:n.f,i:n.i,c:n.cTilde,o:n.o})){
+  $("gate-"+k).textContent=num(v,3);$("gate-"+k+"-bar").style.width=Math.min(100,k==="c"?Math.abs(v)*50+50:v*100)+"%";
+ }
+ $("state-x").textContent=num(n.x,3);$("state-cell").textContent=num(n.c,3);
+ $("state-hidden").textContent=num(n.h,3);$("state-y").textContent=num(n.yNorm,3);
+ graph.update(n.cache,n.yNorm,n.closes);
 }
-
-function trainAndForecast(candles) {
-  if (candles.length < CONFIG.window + 3) throw new Error("Waiting for enough closed candles to build training windows.");
-  const latest = candles[candles.length - 1];
-  if (latest.time === state.trainedAt && state.forecast.length === CONFIG.horizon) return;
-  const closes = candles.map(c => c.close);
-  const returns = closes.slice(1).map((value, i) => value / closes[i] - 1);
-  if (!state.norm) {
-    const mean = returns.reduce((sum, value) => sum + value, 0) / returns.length;
-    const variance = returns.reduce((sum, value) => sum + (value - mean) ** 2, 0) / returns.length;
-    state.norm = { mean, std: Math.sqrt(variance) || 1e-9 };
-  }
-  const { mean, std } = state.norm;
-  const normalized = returns.map(value => (value - mean) / std);
-  const samples = [];
-  for (let i = 0; i + CONFIG.window < normalized.length; i++) {
-    samples.push({ x: normalized.slice(i, i + CONFIG.window), y: normalized[i + CONFIG.window] });
-  }
-  if (!samples.length) throw new Error("Not enough samples to train the model.");
-  for (let epoch = 0; epoch < CONFIG.epochs; epoch++) {
-    for (const sample of samples) state.model.trainStep(sample.x, sample.y, CONFIG.learningRate);
-  }
-
-  const sequence = normalized.slice(-CONFIG.window);
-  const first = state.model.forward(sequence);
-  let predictedPrice = closes[closes.length - 1];
-  const future = [];
-  const step = normalizedReturn => {
-    predictedPrice *= 1 + (normalizedReturn * std + mean);
-    future.push(predictedPrice);
-  };
-  step(first.yPred);
-  sequence.push(first.yPred); sequence.shift();
-  for (let i = 1; i < CONFIG.horizon; i++) {
-    const next = state.model.forward(sequence).yPred;
-    step(next); sequence.push(next); sequence.shift();
-  }
-
-  state.trainedAt = latest.time;
-  state.forecast = future;
-  state.predictions.set(latest.time + 1000, future[0]);
-  while (state.predictions.size > 1200) state.predictions.delete(state.predictions.keys().next().value);
-  renderModel({ samples: samples.length, close: latest.close, forecast: future, trainedAt: latest.time });
+function drawChart(){
+ const c=$("price-chart"),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width||!r.height)return;
+ c.width=r.width*d;c.height=r.height*d;const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);
+ const hist=S.candles.slice(-90).map(v=>v.close);if(!hist.length)hist.push(...S.prices.slice(-90));
+ const fut=S.forecast,all=[...hist,...fut];x.clearRect(0,0,r.width,r.height);
+ for(let i=0;i<4;i++){let y=8+i*(r.height-20)/3;x.beginPath();x.strokeStyle="#252c34";x.setLineDash([3,5]);x.moveTo(0,y);x.lineTo(r.width,y);x.stroke()}
+ if(all.length<2)return;let lo=Math.min(...all),hi=Math.max(...all),pad=(hi-lo)*.18||1;lo-=pad;hi+=pad;
+ const yy=v=>r.height-10-(v-lo)/(hi-lo)*(r.height-20),xx=i=>i/Math.max(1,all.length-1)*r.width;
+ x.beginPath();hist.forEach((v,i)=>i?x.lineTo(xx(i),yy(v)):x.moveTo(xx(i),yy(v)));x.strokeStyle="#b6f36a";x.lineWidth=1.8;x.stroke();
+ if(fut.length){x.beginPath();x.moveTo(xx(hist.length-1),yy(hist.at(-1)));fut.forEach((v,i)=>x.lineTo(xx(hist.length+i),yy(v)));x.strokeStyle="#83aaff";x.lineWidth=2;x.setLineDash([5,4]);x.stroke();x.setLineDash([])}
+ $("axis-top").textContent=num(hi,0);$("axis-mid").textContent=num((hi+lo)/2,0);$("axis-bottom").textContent=num(lo,0);$("chart-empty").style.display=hist.length?"none":"grid";
 }
-
-function renderModel({ samples, close, forecast, trainedAt }) {
-  const finalPrice = forecast[forecast.length - 1];
-  const move = (finalPrice / close - 1) * 100;
-  const signal = move >= CONFIG.buyThreshold * 100 ? "BUY" : move <= CONFIG.sellThreshold * 100 ? "SELL" : "HOLD";
-  $("model-status-label").textContent = "MODEL ACTIVE";
-  $("model-status").classList.add("active");
-  $("signal-word").textContent = signal;
-  $("signal-arrow").textContent = signal === "BUY" ? "↗" : signal === "SELL" ? "↘" : "—";
-  $("signal-word").className = "signal-word " + signal.toLowerCase();
-  $("signal-caption").textContent = `20-step model projection · ${number(move, 3)}%`;
-  $("forecast").textContent = (move >= 0 ? "+" : "") + number(move, 3) + "%";
-  $("confidence").textContent = "Not calibrated";
-  $("model-detail").textContent = `${samples} training windows · ${CONFIG.epochs} epochs · updated ${fmtTime(trainedAt)} UTC`;
-  $("forecast-detail").textContent = `Projected endpoint ${money(finalPrice)} · last closed candle ${money(close)}`;
-  $("signal-note-text").textContent = "Experimental model output only. The tiny LSTM is not validated for profitable trading; confidence is not calculated.";
-  $("bot-description").textContent = "Automated execution remains disabled pending validation";
+function predictionMetrics(cs){
+ for(let i=1;i<cs.length;i++){let p=S.predictions.get(cs[i].time);if(p!=null&&!S.scored.some(x=>x.time===cs[i].time))S.scored.push({time:cs[i].time,p,actual:cs[i].close,base:cs[i-1].close})}
+ if(!S.scored.length){$("prediction-check").textContent="Out-of-sample check: waiting for next candle close.";return}
+ const m=k=>S.scored.reduce((a,x)=>a+Math.abs(x[k]-x.actual)/x.actual,0)/S.scored.length*100;
+ $("prediction-check").textContent=S.scored.length+" evaluated · LSTM MAPE "+num(m("p"),4)+"% · repeat-close baseline "+num(m("base"),4)+"%.";
 }
-
-function updatePredictionCheck(candles) {
-  const scored = [];
-  for (let i = 1; i < candles.length; i++) {
-    const prediction = state.predictions.get(candles[i].time);
-    if (prediction != null) scored.push({ prediction, actual: candles[i].close, baseline: candles[i - 1].close });
-  }
-  if (!scored.length) {
-    $("prediction-check").textContent = "Prediction check: waiting for the next candle to close.";
-    return;
-  }
-  const mape = key => scored.reduce((sum, row) => sum + Math.abs(row[key] - row.actual) / row.actual, 0) / scored.length * 100;
-  $("prediction-check").textContent = `Out-of-sample checks: ${scored.length} · LSTM MAPE ${number(mape("prediction"), 4)}% · repeat-last-close baseline ${number(mape("baseline"), 4)}%.`;
+function tradesUI(){
+ const b=$("trade-rows");b.innerHTML=S.trades.length?S.trades.slice(0,40).map(t=>`<tr><td>${t.time}</td><td class="${t.side==="BUY"?"type-buy":"type-sell"}">${t.side}</td><td>${money(t.price)}</td><td>${num(t.qty,6)}</td><td>${t.move>=0?"+":""}${num(t.move,3)}%</td><td>${money(t.usdt)}</td><td>${num(t.btc,6)}</td></tr>`).join(""):'<tr class="empty-row"><td colspan="7">No simulated orders yet. Start the bot or place a manual paper order.</td></tr>';
+ $("trade-count").textContent=S.trades.length+" RECORDS";
 }
-
-async function refreshModel() {
-  if (state.training) return;
-  state.training = true;
-  try {
-    const candles = await fetchClosedCandles();
-    state.candles = candles;
-    trainAndForecast(candles);
-    updatePredictionCheck(candles);
-    state.lastModelError = null;
-  } catch (error) {
-    state.lastModelError = error;
-    $("model-status-label").textContent = "MODEL WAITING";
-    $("model-status").classList.remove("active");
-    $("signal-caption").textContent = error.message;
-    $("model-detail").textContent = "Forecast unavailable until market candles load successfully.";
-  } finally {
-    state.training = false;
-  }
+function order(side,price,move,source="MANUAL",qty=Number($("order-size").value)){
+ if(!(qty>0&&Number.isFinite(qty)&&price>0))return false;const gross=qty*price,fee=gross*C.fee;
+ if(side==="BUY"){if(S.usdt<gross+fee)return false;S.usdt-=gross+fee;S.btc+=qty}
+ else{if(S.btc+1e-10<qty)return false;S.btc-=qty;S.usdt+=gross-fee}
+ S.trades.unshift({time:new Date().toLocaleString(),side,price,qty,move,usdt:S.usdt,btc:S.btc,source});
+ tradesUI();wallet();return true;
 }
-
-function renderTrades() {
-  const body = $("trade-rows");
-  if (!state.trades.length) {
-    body.innerHTML = '<tr class="empty-row"><td colspan="4"><span class="empty-icon">⌁</span>No trades yet. Your simulated orders will appear here.</td></tr>';
-  } else {
-    body.innerHTML = state.trades.slice(0, 8).map(t =>
-      `<tr><td class="${t.side === "BUY" ? "type-buy" : "type-sell"}">${t.side}</td><td>${money(t.price)}</td><td>${number(t.qty, 6)} BTC</td><td>${t.time}</td></tr>`
-    ).join("");
-  }
-  $("trade-count").textContent = state.trades.length + " RECORDS";
+function runBot(candle){
+ if(!S.bot||S.lastTradeCandle===candle.time)return;S.lastTradeCandle=candle.time;
+ if(S.signal==="BUY"&&S.usdt>0){if(!order("BUY",candle.close,S.move,"BOT"))$("bot-description").textContent="BUY skipped · insufficient USDT"}
+ else if(S.signal==="SELL"&&S.btc>0){let q=Math.min(Number($("order-size").value),S.btc);if(!order("SELL",candle.close,S.move,"BOT",q))$("bot-description").textContent="SELL skipped · no BTC"}
+ else $("bot-description").textContent=S.signal==="HOLD"?"Running · HOLD · no order":"Running · signal blocked by wallet balance";
 }
-
-function execute(side) {
-  const qty = state.orderSize, notional = qty * state.price, fee = notional * CONFIG.feeRate;
-  if (!state.connected || !state.price) return;
-  if (side === "BUY") {
-    if (state.usdt < notional + fee) { alert("Not enough USDT in the virtual wallet for this order."); return; }
-    state.usdt -= notional + fee; state.btc += qty;
-  } else {
-    if (state.btc < qty) { alert("Not enough BTC in the virtual wallet for this order."); return; }
-    state.btc -= qty; state.usdt += notional - fee;
-  }
-  state.trades.unshift({ side, price: state.price, qty, time: new Date().toLocaleTimeString() });
-  renderTrades(); updateWallet();
+async function refresh(){
+ if(S.busy)return;S.busy=true;
+ try{const cs=await candles();if(!cs.length)throw Error("No closed candles returned.");
+ S.candles=cs;S.close=cs.at(-1).close;const changed=train(cs);predictionMetrics(cs);
+ if(changed)runBot(cs.at(-1));$("last-update").textContent=time(cs.at(-1).time);drawChart();wallet();
+ }catch(e){$("model-status-label").textContent="MODEL WAITING";$("model-status").classList.remove("active");$("signal-caption").textContent=e.message}
+ finally{S.busy=false}
 }
-
-$("buy-btn").addEventListener("click", () => execute("BUY"));
-$("sell-btn").addEventListener("click", () => execute("SELL"));
-$("clear-history").addEventListener("click", () => { state.trades = []; renderTrades(); });
-$("bot-toggle").disabled = true;
-window.addEventListener("resize", drawChart);
-
-connectMarket();
-refreshModel();
-setInterval(refreshModel, 5000);
-updateWallet();
-renderTrades();
+function bot(on){
+ S.bot=on;$("bot-status").textContent=on?"RUNNING":"STOPPED";$("bot-status").className="bot-status "+(on?"running":"stopped");
+ $("bot-start").disabled=on;$("bot-stop").disabled=!on;
+ $("bot-description").textContent=on?"Running · evaluates each new closed candle":"Stopped · monitor-only signals";
+ if(on&&S.candles.length)S.lastTradeCandle=S.candles.at(-1).time;
+}
+function resetWallet(){bot(false);S.usdt=10000;S.btc=0;S.trades=[];S.lastTradeCandle=null;tradesUI();wallet()}
+$("buy-btn").addEventListener("click",()=>order("BUY",S.close,S.move));
+$("sell-btn").addEventListener("click",()=>order("SELL",S.close,S.move));
+$("bot-start").addEventListener("click",()=>bot(true));$("bot-stop").addEventListener("click",()=>bot(false));
+$("wallet-reset").addEventListener("click",()=>{if(confirm("Reset to 10,000 USDT and 0 BTC, stop bot and clear history?"))resetWallet()});
+$("order-size").addEventListener("input",wallet);
+$("timeframe-select").addEventListener("change",e=>{if(!MS[e.target.value])return;C.interval=e.target.value;resetModel();S.candles=[];refresh()});
+$("clear-history").addEventListener("click",()=>{S.trades=[];tradesUI()});
+const graph=createUnrollGraph({canvas:$("unroll-canvas"),stage:$("unroll-stage"),tip:$("unroll-tip")});
+$("graph-zoom-in").addEventListener("click",()=>graph.zoomBy(1.25));$("graph-zoom-out").addEventListener("click",()=>graph.zoomBy(.8));$("graph-reset").addEventListener("click",()=>graph.reset());
+window.addEventListener("resize",drawChart);
+connect();refresh();setInterval(refresh,1500);wallet();tradesUI();bot(false);
