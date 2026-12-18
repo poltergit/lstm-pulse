@@ -20,5 +20,5 @@ export function createUnrollGraph({canvas,stage,tip}){
  canvas.addEventListener("pointercancel",()=>drag=null);
  canvas.addEventListener("pointerleave",()=>{if(!drag){hover=null;tip.hidden=true;draw()}});
  canvas.addEventListener("wheel",e=>{e.preventDefault();scale=clamp(scale*Math.exp(-e.deltaY*.001),.25,2.5);userView=true;draw()},{passive:false});
- return{update,zoomBy(f){scale=clamp(scale*f,.25,2.5);userView=true;draw()},reset(){userView=false;pan=0;if(nodes.length&&w){scale=clamp((w-70)/(nodes.at(-1).x-nodes[0].x+70),.25,1)}else scale=1;draw()}};
+ return{clear(){nodes=[];hover=null;tip.hidden=true;draw()},update,zoomBy(f){scale=clamp(scale*f,.25,2.5);userView=true;draw()},reset(){userView=false;pan=0;if(nodes.length&&w){scale=clamp((w-70)/(nodes.at(-1).x-nodes[0].x+70),.25,1)}else scale=1;draw()}};
 }
