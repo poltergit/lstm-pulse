@@ -115,11 +115,11 @@ function drawChart(){
  c.width=r.width*d;c.height=r.height*d;const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);
  const hist=S.candles.slice(-90).map(v=>v.close);
  const fut=S.forecast,all=[...hist,...fut];x.clearRect(0,0,r.width,r.height);
- for(let i=0;i<4;i++){let y=8+i*(r.height-20)/3;x.beginPath();x.strokeStyle="#252c34";x.setLineDash([3,5]);x.moveTo(0,y);x.lineTo(r.width,y);x.stroke()}
+ for(let i=0;i<4;i++){let y=8+i*(r.height-20)/3;x.beginPath();x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--line").trim()||"#263852";x.setLineDash([3,5]);x.moveTo(0,y);x.lineTo(r.width,y);x.stroke()}
  if(all.length<2)return;let lo=Math.min(...all),hi=Math.max(...all),pad=(hi-lo)*.18||1;lo-=pad;hi+=pad;
  const yy=v=>r.height-10-(v-lo)/(hi-lo)*(r.height-20),xx=i=>i/Math.max(1,all.length-1)*r.width;
- x.beginPath();hist.forEach((v,i)=>i?x.lineTo(xx(i),yy(v)):x.moveTo(xx(i),yy(v)));x.strokeStyle="#b6f36a";x.lineWidth=1.8;x.stroke();
- if(fut.length){x.beginPath();x.moveTo(xx(hist.length-1),yy(hist.at(-1)));fut.forEach((v,i)=>x.lineTo(xx(hist.length+i),yy(v)));x.strokeStyle="#83aaff";x.lineWidth=2;x.setLineDash([5,4]);x.stroke();x.setLineDash([])}
+ x.beginPath();hist.forEach((v,i)=>i?x.lineTo(xx(i),yy(v)):x.moveTo(xx(i),yy(v)));x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()||"#55d9f5";x.lineWidth=1.8;x.stroke();
+ if(fut.length){x.beginPath();x.moveTo(xx(hist.length-1),yy(hist.at(-1)));fut.forEach((v,i)=>x.lineTo(xx(hist.length+i),yy(v)));x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--blue").trim()||"#a99bff";x.lineWidth=2;x.setLineDash([5,4]);x.stroke();x.setLineDash([])}
  $("axis-top").textContent=num(hi,0);$("axis-mid").textContent=num((hi+lo)/2,0);$("axis-bottom").textContent=num(lo,0);$("chart-empty").style.display=hist.length?"none":"grid";
 }
 function predictionMetrics(cs){
