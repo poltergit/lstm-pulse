@@ -111,16 +111,35 @@ function gates(){
  graph.update(n.cache,n.yNorm,n.closes);$("graph-empty").hidden=true;
 }
 function drawChart(){
- const c=$("price-chart"),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width||!r.height)return;
- c.width=r.width*d;c.height=r.height*d;const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);
- const hist=S.candles.slice(-90).map(v=>v.close);
- const fut=S.forecast,all=[...hist,...fut];x.clearRect(0,0,r.width,r.height);
- for(let i=0;i<4;i++){let y=8+i*(r.height-20)/3;x.beginPath();x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--line").trim()||"#263852";x.setLineDash([3,5]);x.moveTo(0,y);x.lineTo(r.width,y);x.stroke()}
- if(all.length<2)return;let lo=Math.min(...all),hi=Math.max(...all),pad=(hi-lo)*.18||1;lo-=pad;hi+=pad;
+ const c=$("price-chart"),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;
+ if(!r.width||!r.height)return;
+ c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);
+ const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);
+ const css=getComputedStyle(document.documentElement),color=name=>css.getPropertyValue(name).trim();
+ const hist=S.candles.slice(-90).map(v=>v.close),fut=S.forecast,all=[...hist,...fut];
+ x.clearRect(0,0,r.width,r.height);
+ const line=color("--line")||"#263852",accent=color("--accent")||"#55d9f5",blue=color("--blue")||"#a99bff",muted=color("--muted")||"#9aacc3";
+ for(let i=0;i<4;i++){const y=8+i*(r.height-20)/3;x.beginPath();x.strokeStyle=line;x.setLineDash([3,5]);x.moveTo(0,y);x.lineTo(r.width,y);x.stroke()}
+ x.setLineDash([]);
+ if(all.length<2)return;
+ let lo=Math.min(...all),hi=Math.max(...all),pad=(hi-lo)*.18||1;lo-=pad;hi+=pad;
  const yy=v=>r.height-10-(v-lo)/(hi-lo)*(r.height-20),xx=i=>i/Math.max(1,all.length-1)*r.width;
- x.beginPath();hist.forEach((v,i)=>i?x.lineTo(xx(i),yy(v)):x.moveTo(xx(i),yy(v)));x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()||"#55d9f5";x.lineWidth=1.8;x.stroke();
- if(fut.length){x.beginPath();x.moveTo(xx(hist.length-1),yy(hist.at(-1)));fut.forEach((v,i)=>x.lineTo(xx(hist.length+i),yy(v)));x.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--blue").trim()||"#a99bff";x.lineWidth=2;x.setLineDash([5,4]);x.stroke();x.setLineDash([])}
- $("axis-top").textContent=num(hi,0);$("axis-mid").textContent=num((hi+lo)/2,0);$("axis-bottom").textContent=num(lo,0);$("chart-empty").style.display=hist.length?"none":"grid";
+ if(hist.length){
+  x.beginPath();hist.forEach((v,i)=>i?x.lineTo(xx(i),yy(v)):x.moveTo(xx(i),yy(v)));
+  x.strokeStyle=accent;x.lineWidth=2;x.lineJoin="round";x.lineCap="round";x.stroke();
+  const lastX=xx(hist.length-1),lastY=yy(hist.at(-1));
+  if(fut.length){
+   x.beginPath();x.moveTo(lastX,lastY);fut.forEach((v,i)=>x.lineTo(xx(hist.length+i),yy(v)));
+   x.strokeStyle=blue;x.lineWidth=2;x.setLineDash([5,4]);x.stroke();x.setLineDash([]);
+   x.beginPath();x.strokeStyle=blue;x.lineWidth=1;x.setLineDash([2,5]);x.moveTo(lastX,8);x.lineTo(lastX,r.height-10);x.stroke();x.setLineDash([]);
+   x.beginPath();x.fillStyle=accent;x.arc(lastX,lastY,3.5,0,Math.PI*2);x.fill();
+   const endX=xx(all.length-1),endY=yy(fut.at(-1));x.beginPath();x.fillStyle=blue;x.arc(endX,endY,3.5,0,Math.PI*2);x.fill();
+   x.font="9px 'DM Mono',monospace";x.fillStyle=muted;x.textAlign="left";x.fillText("NOW",Math.min(lastX+6,r.width-36),14);
+   x.textAlign="right";x.fillText("20-STEP",r.width-5,14);
+  }else{x.beginPath();x.fillStyle=accent;x.arc(lastX,lastY,3.5,0,Math.PI*2);x.fill()}
+ }
+ $("axis-top").textContent=num(hi,0);$("axis-mid").textContent=num((hi+lo)/2,0);$("axis-bottom").textContent=num(lo,0);
+ $("chart-empty").style.display=hist.length?"none":"grid";
 }
 function predictionMetrics(cs){
  for(let i=1;i<cs.length;i++){let p=S.predictions.get(cs[i].time);if(p!=null&&!S.scored.some(x=>x.time===cs[i].time))S.scored.push({time:cs[i].time,p,actual:cs[i].close,base:cs[i-1].close})}
