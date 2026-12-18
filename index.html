@@ -50,6 +50,22 @@
       </article>
     </section>
 
+
+    <section class="panel model-lab" id="model-lab">
+      <div class="panel-header"><div><div class="section-kicker">MODEL INSPECTION / LIVE STATE</div><h2>LSTM gate monitor</h2></div><span class="simulation-tag">FORWARD PASS</span></div>
+      <div class="gate-grid">
+        <div class="gate-card"><span>FORGET GATE · fₜ</span><b id="gate-f">—</b><div class="gate-track"><i id="gate-f-bar"></i></div><small>Retained cell memory</small></div>
+        <div class="gate-card"><span>INPUT GATE · iₜ</span><b id="gate-i">—</b><div class="gate-track"><i id="gate-i-bar"></i></div><small>New memory admitted</small></div>
+        <div class="gate-card"><span>CANDIDATE · c̃ₜ</span><b id="gate-c">—</b><div class="gate-track signed"><i id="gate-c-bar"></i></div><small>Candidate cell content</small></div>
+        <div class="gate-card"><span>OUTPUT GATE · oₜ</span><b id="gate-o">—</b><div class="gate-track"><i id="gate-o-bar"></i></div><small>Hidden-state exposure</small></div>
+      </div>
+      <div class="state-readout"><span>INPUT zₜ <b id="state-x">—</b></span><span>CELL cₜ <b id="state-cell">—</b></span><span>HIDDEN hₜ <b id="state-hidden">—</b></span><span>NORMALIZED ŷ <b id="state-y">—</b></span></div>
+    </section>
+    <section class="panel unroll-panel">
+      <div class="panel-header"><div><div class="section-kicker">SEQUENCE / COMPUTATION GRAPH</div><h2>Unrolled LSTM sequence</h2></div><div class="graph-tools"><button id="graph-zoom-out" class="text-button" type="button">−</button><button id="graph-zoom-in" class="text-button" type="button">+</button><button id="graph-reset" class="text-button" type="button">FIT</button></div></div>
+      <p class="graph-caption">Each node represents one time step in the 20-candle input window. Hover or tap a cell to inspect its gate values.</p>
+      <div class="unroll-stage" id="unroll-stage"><canvas id="unroll-canvas" aria-label="Interactive unrolled LSTM sequence visualization"></canvas><div class="unroll-tip" id="unroll-tip" hidden></div></div>
+    </section>
     <section class="lower-grid">
       <article class="panel trading-panel"><div class="panel-header"><div><div class="section-kicker">EXECUTION / SIMULATED</div><h2>Paper trading</h2></div><span class="simulation-tag">VIRTUAL WALLET</span></div>
         <div class="trade-summary"><div><span>ORDER SIZE</span><b><input id="order-size" class="inline-input" type="number" min="0.000001" step="0.001" value="0.010000"> <small>BTC</small></b></div><div><span>EST. NOTIONAL</span><b id="notional">—</b></div></div>
