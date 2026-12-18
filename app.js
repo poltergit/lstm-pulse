@@ -51,7 +51,8 @@ function train(cs){
  add(first.yPred);seq.push(first.yPred);seq.shift();
  for(let i=1;i<C.horizon;i++){const y=S.model.forward(seq).yPred;add(y);seq.push(y);seq.shift()}
  S.trained=last.time;S.forecast=future;S.close=last.close;S.move=(future.at(-1)/last.close-1)*100;
- S.signal=S.move>=C.buy*100?"BUY":S.move<=C.sell*100?"SELL":"HOLD";
+ const orderQty=Number($("order-size").value)||.01;
+ S.signal=S.move>=C.buy*100&&S.usdt>=last.close*orderQty*(1+C.fee)?"BUY":S.move<=C.sell*100&&S.btc>0?"SELL":"HOLD";
  S.predictions.set(last.time+MS[C.interval],future[0]);
  while(S.predictions.size>1500)S.predictions.delete(S.predictions.keys().next().value);
  const f=first.cache.at(-1);
