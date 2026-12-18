@@ -1,7 +1,7 @@
 import { TinyLSTM } from "./tiny-lstm.js";
 import { createUnrollGraph } from "./unroll-graph.js";
 const $=id=>document.getElementById(id);
-const C={symbol:"BTCUSDT",interval:"1s",limit:300,window:20,horizon:20,epochs:30,lr:.005,buy:.0005,sell:-.0005,initial:10000,fee:.001};
+const C={symbol:"BTCUSDT",interval:"1s",effectiveInterval:"1s",limit:300,window:20,horizon:20,epochs:30,lr:.005,buy:.0005,sell:-.0005,initial:10000,fee:.001};
 const MS={"1s":1000,"1m":60000,"5m":300000,"15m":900000,"1h":3600000};
 const S={price:0,prev:0,close:0,prices:[],trades:[],usdt:10000,btc:0,connected:false,bot:false,model:new TinyLSTM(),norm:null,trained:null,forecast:[],move:0,signal:"HOLD",last:null,candles:[],predictions:new Map(),scored:[],busy:false,lastTradeCandle:null};
 const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(Number.isFinite(n)?n:0);
@@ -19,12 +19,12 @@ function wallet(){
  $("execution-price").textContent=px?money(px):"Waiting for candle close";
  $("buy-btn").disabled=!px||S.usdt<px*q*(1+C.fee);$("sell-btn").disabled=!px||S.btc<q;
 }
-function setConnection(ok){S.connected=ok;$("connection-label").textContent=ok?"Market feed connected":"Market feed reconnecting";$("feed-state").textContent=ok?"CONNECTED":"RECONNECTING";}
+function setConnection(ok){S.connected=ok;$("connection-label").textContent=ok?"Live trade stream connected":"Live trade stream reconnecting";$("feed-state").textContent=ok?"CONNECTED":"RECONNECTING";$("live-feed-state").textContent=ok?"LIVE STREAM":"RECONNECTING";$("live-feed-state").className="feed-pill "+(ok?"ready":"error");}
 function livePrice(p){
  if(!Number.isFinite(p)||p<=0)return;S.prev=S.price;S.price=p;S.prices.push(p);if(S.prices.length>180)S.prices.shift();
  $("market-price").textContent=money(p);let d=S.prev?(p/S.prev-1)*100:0;
  $("market-change").textContent=S.prev?(d>=0?"+":"")+num(d,3)+"% from previous tick":"Live price";
- $("market-change").className="price-change "+(d>0?"positive":d<0?"negative":"");$("last-update").textContent=time(Date.now());wallet();
+ $("market-change").className="price-change "+(d>0?"positive":d<0?"negative":"");$("last-update").textContent=time(Date.now());$("live-feed-state").textContent="LIVE TICK";$("live-feed-state").className="feed-pill ready";wallet();
 }
 function connect(){
  try{const ws=new WebSocket("wss://stream.binance.com:9443/ws/btcusdt@trade");
@@ -33,31 +33,42 @@ function connect(){
  }catch(_){setConnection(false);setTimeout(connect,5000)}
 }
 async function candles(){
- // The primary Binance API host can be unavailable from some networks/regions.
- // data-api.binance.vision is Binance's public market-data-only endpoint; no keys are used.
+ // Request a historical window ending safely before the exchange's current time.
+ // If the selected interval is unavailable on a public endpoint, fall back to 1m.
  const hosts=["https://data-api.binance.vision","https://api.binance.com"];
- const params=new URLSearchParams({symbol:C.symbol,interval:C.interval,limit:String(C.limit)});
+ const intervals=C.interval==="1s"?["1s","1m"]: [C.interval];
  const failures=[];
- for(const host of hosts){
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
-  try{
-   const response=await fetch(host+"/api/v3/klines?"+params.toString(),{cache:"no-store",signal:controller.signal});
-   const body=await response.text();
-   if(!response.ok)throw Error("HTTP "+response.status+(body?" · "+body.slice(0,160):""));
-   let rows;try{rows=JSON.parse(body)}catch(_){throw Error("Invalid JSON response")}
-   if(!Array.isArray(rows))throw Error(rows?.msg||"Unexpected candle response");
-   const parsed=rows.filter(x=>Array.isArray(x)&&x.length>=7&&Number(x[6])<Date.now())
-    .map(x=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4])}))
-    .filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.close)&&x.close>0);
-   if(!parsed.length)throw Error("No closed "+C.interval+" candles returned by "+host.replace("https://",""));
-   return parsed;
-  }catch(error){
-   failures.push(host.replace("https://","")+": "+(error.name==="AbortError"?"request timed out":error.message));
-  }finally{clearTimeout(timer)}
+ for(const interval of intervals){
+  const params=new URLSearchParams({symbol:C.symbol,interval,limit:String(C.limit),endTime:String(Date.now()-2500)});
+  for(const host of hosts){
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+   try{
+    const response=await fetch(host+"/api/v3/klines?"+params.toString(),{cache:"no-store",signal:controller.signal});
+    const body=await response.text();
+    if(!response.ok)throw Error("HTTP "+response.status+(body?" · "+body.slice(0,120):""));
+    let rows;try{rows=JSON.parse(body)}catch(_){throw Error("Invalid JSON response")}
+    if(!Array.isArray(rows))throw Error(rows?.msg||"Unexpected candle response");
+    const parsed=rows.filter(x=>Array.isArray(x)&&x.length>=7&&Number(x[6])<Date.now()-250)
+     .map(x=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),closeTime:Number(x[6])}))
+     .filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.close)&&x.close>0);
+    if(!parsed.length)throw Error("The endpoint returned no completed "+interval+" candles");
+    C.effectiveInterval=interval;
+    $("timeframe-select").value=C.interval;
+    $("effective-interval").textContent=interval===C.interval?interval.toUpperCase():interval.toUpperCase()+" FALLBACK";
+    $("candle-feed-state").textContent="HISTORY READY";
+    $("candle-feed-state").className="feed-pill ready";
+    $("candle-feed-detail").textContent=parsed.length+" closed candles · "+interval+" interval · "+host.replace("https://","");
+    return parsed;
+   }catch(error){
+    failures.push(interval+" @ "+host.replace("https://","")+": "+(error.name==="AbortError"?"timeout":error.message));
+   }finally{clearTimeout(timer)}
+  }
  }
- throw Error("Historical candle feed unavailable — "+failures.join(" | "));
+ $("candle-feed-state").textContent="HISTORY UNAVAILABLE";
+ $("candle-feed-state").className="feed-pill error";
+ throw Error("Historical candle feed unavailable. "+failures.join(" | "));
 }
-function resetModel(){S.model=new TinyLSTM();S.norm=null;S.trained=null;S.forecast=[];S.last=null;S.predictions.clear();S.scored=[];S.lastTradeCandle=null;}
+function resetModel(){S.model=new TinyLSTM();S.norm=null;S.trained=null;S.forecast=[];S.last=null;S.predictions.clear();S.scored=[];S.lastTradeCandle=null;$("model-run-state").textContent="WAITING FOR DATA";$("model-run-state").className="feed-pill";$("model-empty").hidden=false;for(const k of ["f","i","c","o"]){$("gate-"+k).textContent="—";$("gate-"+k+"-bar").style.width="0%"}for(const k of ["x","cell","hidden","y"])$("state-"+k).textContent="—";graph.clear();}
 function train(cs){
  if(cs.length<C.window+3)throw Error("Waiting for enough closed candles.");
  const last=cs.at(-1);if(last.time===S.trained)return false;
@@ -73,19 +84,19 @@ function train(cs){
  S.trained=last.time;S.forecast=future;S.close=last.close;S.move=(future.at(-1)/last.close-1)*100;
  const orderQty=Number($("order-size").value)||.01;
  S.signal=S.move>=C.buy*100&&S.usdt>=last.close*orderQty*(1+C.fee)?"BUY":S.move<=C.sell*100&&S.btc>0?"SELL":"HOLD";
- S.predictions.set(last.time+MS[C.interval],future[0]);
+ S.predictions.set(last.time+MS[C.effectiveInterval],future[0]);
  while(S.predictions.size>1500)S.predictions.delete(S.predictions.keys().next().value);
  const f=first.cache.at(-1);
  S.last={...f,x:seq.at(-1),yNorm:first.yPred,cache:first.cache,closes:close.slice(-C.window),windows:samples.length};
  modelUI(last,samples.length);return true;
 }
 function modelUI(last,samples){
- $("model-status-label").textContent="MODEL ACTIVE";$("model-status").classList.add("active");
+ $("model-status-label").textContent="MODEL ACTIVE";$("model-status").classList.add("active");$("model-run-state").textContent="FORWARD PASS COMPLETE";$("model-run-state").className="feed-pill ready";$("model-empty").hidden=true;
  $("signal-word").textContent=S.signal;$("signal-word").className="signal-word "+S.signal.toLowerCase();
  $("signal-arrow").textContent=S.signal==="BUY"?"↗":S.signal==="SELL"?"↘":"—";
  $("signal-caption").textContent="20-step projection · "+(S.move>=0?"+":"")+num(S.move,3)+"%";
  $("forecast").textContent=(S.move>=0?"+":"")+num(S.move,3)+"%";$("confidence").textContent="Not calibrated";
- $("model-detail").textContent=samples+" training windows · 30 epochs · "+C.interval+" candles";
+ $("model-detail").textContent=samples+" training windows · 30 epochs · "+C.effectiveInterval+" candles";
  $("forecast-detail").textContent="Endpoint "+money(S.forecast.at(-1))+" · last closed "+money(last.close);
  $("signal-note-text").textContent="Experimental forecast; not a validated trading recommendation. Confidence is not calibrated.";
  gates();drawChart();wallet();
@@ -139,7 +150,7 @@ async function refresh(){
  try{const cs=await candles();if(!cs.length)throw Error("No closed candles returned.");
  S.candles=cs;S.close=cs.at(-1).close;const changed=train(cs);predictionMetrics(cs);
  if(changed)runBot(cs.at(-1));$("last-update").textContent=time(cs.at(-1).time);drawChart();wallet();
- }catch(e){$("model-status-label").textContent="MODEL WAITING";$("model-status").classList.remove("active");$("signal-caption").textContent=e.message}
+ }catch(e){$("model-status-label").textContent="MODEL WAITING";$("model-status").classList.remove("active");$("model-run-state").textContent="NO MODEL RUN";$("model-run-state").className="feed-pill error";$("model-empty").hidden=false;$("model-empty").textContent=e.message;$("signal-caption").textContent="Forecast unavailable · "+e.message;$("signal-word").textContent="—";$("signal-arrow").textContent="—";$("forecast").textContent="—";$("model-detail").textContent="The model has not run because completed candle data is unavailable.";$("forecast-detail").textContent="No forecast is being presented.";drawChart();}
  finally{S.busy=false}
 }
 function bot(on){
@@ -161,4 +172,6 @@ $("clear-history").addEventListener("click",()=>{S.trades=[];tradesUI()});
 const graph=createUnrollGraph({canvas:$("unroll-canvas"),stage:$("unroll-stage"),tip:$("unroll-tip")});
 $("graph-zoom-in").addEventListener("click",()=>graph.zoomBy(1.25));$("graph-zoom-out").addEventListener("click",()=>graph.zoomBy(.8));$("graph-reset").addEventListener("click",()=>graph.reset());
 window.addEventListener("resize",drawChart);
+const themeButton=$("theme-toggle");themeButton.addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=next;themeButton.setAttribute("aria-label","Switch to "+(next==="dark"?"light":"dark")+" theme");themeButton.textContent=next==="dark"?"☼":"◐";localStorage.setItem("lstm-pulse-theme",next);drawChart();});
+const savedTheme=localStorage.getItem("lstm-pulse-theme");if(savedTheme==="light"){document.documentElement.dataset.theme="light";themeButton.textContent="◐";}
 connect();refresh();setInterval(refresh,1500);wallet();tradesUI();bot(false);
