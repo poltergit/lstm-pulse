@@ -19,7 +19,7 @@ function wallet(){
  $("execution-price").textContent=px?money(px):"Waiting for candle close";
  $("buy-btn").disabled=!px||S.usdt<px*q*(1+C.fee);$("sell-btn").disabled=!px||S.btc<q;
 }
-function setConnection(ok){S.connected=ok;$("connection-label").textContent=ok?"Live trade stream connected":"Live trade stream reconnecting";$("feed-state").textContent=ok?"CONNECTED":"RECONNECTING";$("live-feed-state").textContent=ok?"LIVE STREAM":"RECONNECTING";$("live-feed-state").className="feed-pill "+(ok?"ready":"error");}
+function setConnection(ok){S.connected=ok;$("connection-label").textContent=ok?"Live trade stream connected":"Live trade stream reconnecting";$("live-feed-state").textContent=ok?"LIVE STREAM":"RECONNECTING";$("live-feed-state").className="feed-pill "+(ok?"ready":"error");}
 function livePrice(p){
  if(!Number.isFinite(p)||p<=0)return;S.prev=S.price;S.price=p;S.prices.push(p);if(S.prices.length>180)S.prices.shift();
  $("market-price").textContent=money(p);let d=S.prev?(p/S.prev-1)*100:0;
