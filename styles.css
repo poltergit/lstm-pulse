@@ -44,3 +44,12 @@ html{scroll-padding-top:92px}body{background:radial-gradient(ellipse at 76% 0%,c
 .execution-feedback[data-state=warning] .feedback-mark{color:var(--red)}
 .execution-feedback[data-state=idle] .feedback-mark{color:var(--blue)}
 @media(max-width:460px){.execution-feedback{grid-template-columns:26px minmax(0,1fr)}.execution-feedback time{grid-column:2}}
+
+/* Journal metadata improves auditability without changing the simulation model. */
+.source-tag{display:inline-flex;padding:3px 6px;border:1px solid var(--line-strong);border-radius:4px;color:var(--muted);font:7px var(--mono);letter-spacing:.5px}
+.source-tag:where(*){white-space:nowrap}
+#clear-history:disabled{opacity:.35;cursor:not-allowed}
+.activity-panel .table-wrap{max-height:430px;overflow:auto}
+.activity-panel thead{position:sticky;top:0;z-index:1}
+.activity-panel td:nth-child(2){font-weight:700}
+.activity-panel td:nth-child(6){color:var(--muted)}
