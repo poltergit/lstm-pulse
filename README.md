@@ -1,7 +1,7 @@
 # LSTM-Pulse
 **Predict. Analyze. Simulate.**
 
-> Interface direction: a focused research workstation with Midnight and Daylight themes, explicit live-feed versus historical-data status, and honest model diagnostics.
+> Interface direction: **The Observatory** — a connected market-to-model-to-portfolio research experience with a midnight observatory palette, electric-cyan signal language, and inspectable recurrent diagnostics.
 
 LSTM-Pulse is an educational BTC/USDT forecasting and automated paper-trading workstation built in browser JavaScript. It extends the architecture of the [MSU-IIT BZUI-LSTM-BTCUSDT reference project](https://github.com/msuiit-ph/BZUI-LSTM-BTCUSDT) with an in-code virtual account, forecast-driven BUY/SELL/HOLD decisions, simulated order execution, portfolio accounting, and model visualizations.
 
