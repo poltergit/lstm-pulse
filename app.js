@@ -134,6 +134,8 @@ $("sell-btn").addEventListener("click",()=>order("SELL",S.close,S.move));
 $("bot-start").addEventListener("click",()=>bot(true));$("bot-stop").addEventListener("click",()=>bot(false));
 $("wallet-reset").addEventListener("click",()=>{if(confirm("Reset to 10,000 USDT and 0 BTC, stop bot and clear history?"))resetWallet()});
 $("order-size").addEventListener("input",wallet);
+$("buy-threshold-input").addEventListener("change",e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v>=0)C.buy=v/100;else e.target.value=(C.buy*100).toFixed(2)});
+$("sell-threshold-input").addEventListener("change",e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v<=0)C.sell=v/100;else e.target.value=(C.sell*100).toFixed(2)});
 $("timeframe-select").addEventListener("change",e=>{if(!MS[e.target.value])return;C.interval=e.target.value;resetModel();S.candles=[];refresh()});
 $("clear-history").addEventListener("click",()=>{S.trades=[];tradesUI()});
 const graph=createUnrollGraph({canvas:$("unroll-canvas"),stage:$("unroll-stage"),tip:$("unroll-tip")});
