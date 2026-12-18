@@ -33,9 +33,29 @@ function connect(){
  }catch(_){setConnection(false);setTimeout(connect,5000)}
 }
 async function candles(){
- const u=`https://api.binance.com/api/v3/klines?symbol=${C.symbol}&interval=${C.interval}&limit=${C.limit}`;
- const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw Error("Binance candle endpoint HTTP "+r.status);
- const rows=await r.json();return rows.filter(x=>+x[6]<Date.now()).map(x=>({time:+x[0],open:+x[1],high:+x[2],low:+x[3],close:+x[4]})).filter(x=>x.close>0);
+ // The primary Binance API host can be unavailable from some networks/regions.
+ // data-api.binance.vision is Binance's public market-data-only endpoint; no keys are used.
+ const hosts=["https://data-api.binance.vision","https://api.binance.com"];
+ const params=new URLSearchParams({symbol:C.symbol,interval:C.interval,limit:String(C.limit)});
+ const failures=[];
+ for(const host of hosts){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+  try{
+   const response=await fetch(host+"/api/v3/klines?"+params.toString(),{cache:"no-store",signal:controller.signal});
+   const body=await response.text();
+   if(!response.ok)throw Error("HTTP "+response.status+(body?" · "+body.slice(0,160):""));
+   let rows;try{rows=JSON.parse(body)}catch(_){throw Error("Invalid JSON response")}
+   if(!Array.isArray(rows))throw Error(rows?.msg||"Unexpected candle response");
+   const parsed=rows.filter(x=>Array.isArray(x)&&x.length>=7&&Number(x[6])<Date.now())
+    .map(x=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4])}))
+    .filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.close)&&x.close>0);
+   if(!parsed.length)throw Error("No closed "+C.interval+" candles returned by "+host.replace("https://",""));
+   return parsed;
+  }catch(error){
+   failures.push(host.replace("https://","")+": "+(error.name==="AbortError"?"request timed out":error.message));
+  }finally{clearTimeout(timer)}
+ }
+ throw Error("Historical candle feed unavailable — "+failures.join(" | "));
 }
 function resetModel(){S.model=new TinyLSTM();S.norm=null;S.trained=null;S.forecast=[];S.last=null;S.predictions.clear();S.scored=[];S.lastTradeCandle=null;}
 function train(cs){
