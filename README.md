@@ -81,7 +81,7 @@ The account and history are held in JavaScript memory for the current page sessi
 ## Interface and data availability
 
 - Use the theme control in the top bar to switch between Midnight and Daylight; the preference is saved in the current browser.
-- The live trade WebSocket and historical candle REST feed are tracked separately. A connected live ticker does not imply historical candles are available.
+- The live trade WebSocket and historical candle REST feed are tracked separately. A connected live ticker does not imply historical candles are available. Historical candle polling adapts to the selected interval (faster for 1-second data, slower for longer intervals) to avoid repeatedly requesting unchanged candles.
 - The default request is 1-second candles. When the public endpoint returns no completed candles or fewer than the minimum training requirement, the app retries using 1-minute candles and displays the actual interval.
 - The LSTM gate monitor and unrolled network remain in an explicit waiting state until a real forward pass has completed; placeholder values are not presented as live diagnostics.
 
