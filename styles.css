@@ -53,3 +53,8 @@ html{scroll-padding-top:92px}body{background:radial-gradient(ellipse at 76% 0%,c
 .activity-panel thead{position:sticky;top:0;z-index:1}
 .activity-panel td:nth-child(2){font-weight:700}
 .activity-panel td:nth-child(6){color:var(--muted)}
+
+/* Section navigation has a clear, keyboard-visible active state. */
+.nav-item:focus-visible,.theme-toggle:focus-visible,.control-button:focus-visible,.trade-button:focus-visible,.text-button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.nav-item[aria-current=location]{color:var(--text);background:var(--surface-raised);box-shadow:inset 0 -2px var(--accent)}
+@media(min-width:761px){.nav{scrollbar-width:none}.nav::-webkit-scrollbar{display:none}}
