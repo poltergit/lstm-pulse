@@ -57,8 +57,8 @@ The gate monitor exposes the latest forward-pass forget, input, candidate and ou
 | Forecast horizon | 20 steps |
 | Training epochs per new closed candle | 30 |
 | Learning rate | 0.005 |
-| BUY threshold | +0.05% |
-| SELL threshold | -0.05% |
+| BUY threshold | +0.05% (editable in dashboard) |
+| SELL threshold | -0.05% (editable in dashboard) |
 | Starting virtual balance | 10,000.00 USDT |
 | Starting BTC | 0 BTC |
 | Default order size | 0.01 BTC (editable in the dashboard) |
@@ -124,7 +124,7 @@ After capturing, ensure the filenames match the table above. The images can then
 - [x] Source code and README committed.
 - [x] In-code dummy wallet and reset control.
 - [x] LSTM signal logic and simulated execution.
-- [x] Start / Stop controls and trade history.
+- [x] Start / Stop controls, editable signal thresholds and trade history.
 - [x] Gate and unrolled network visualizations.
 - [ ] Run the application in a local browser and capture all three real screenshots.
 - [ ] Review the screenshots and test results, then commit the images.
