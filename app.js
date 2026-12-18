@@ -113,7 +113,7 @@ function gates(){
 function drawChart(){
  const c=$("price-chart"),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width||!r.height)return;
  c.width=r.width*d;c.height=r.height*d;const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);
- const hist=S.candles.slice(-90).map(v=>v.close);if(!hist.length)hist.push(...S.prices.slice(-90));
+ const hist=S.candles.slice(-90).map(v=>v.close);
  const fut=S.forecast,all=[...hist,...fut];x.clearRect(0,0,r.width,r.height);
  for(let i=0;i<4;i++){let y=8+i*(r.height-20)/3;x.beginPath();x.strokeStyle="#252c34";x.setLineDash([3,5]);x.moveTo(0,y);x.lineTo(r.width,y);x.stroke()}
  if(all.length<2)return;let lo=Math.min(...all),hi=Math.max(...all),pad=(hi-lo)*.18||1;lo-=pad;hi+=pad;
@@ -150,7 +150,7 @@ async function refresh(){
  try{const cs=await candles();if(!cs.length)throw Error("No closed candles returned.");
  S.candles=cs;S.close=cs.at(-1).close;const changed=train(cs);predictionMetrics(cs);
  if(changed)runBot(cs.at(-1));$("last-update").textContent=time(cs.at(-1).time);drawChart();wallet();
- }catch(e){$("model-status-label").textContent="MODEL WAITING";$("model-status").classList.remove("active");$("model-run-state").textContent="NO MODEL RUN";$("model-run-state").className="feed-pill error";$("model-empty").hidden=false;$("model-empty").textContent=e.message;$("signal-caption").textContent="Forecast unavailable · "+e.message;$("signal-word").textContent="—";$("signal-arrow").textContent="—";$("forecast").textContent="—";$("model-detail").textContent="The model has not run because completed candle data is unavailable.";$("forecast-detail").textContent="No forecast is being presented.";drawChart();}
+ }catch(e){$("candle-feed-state").textContent="HISTORY ERROR";$("candle-feed-state").className="feed-pill error";$("candle-feed-detail").textContent=e.message;$("model-empty").hidden=false;$("model-empty").textContent=e.message;if(S.last){$("model-status-label").textContent="LAST RUN · STALE";$("model-status").classList.add("active");$("model-run-state").textContent="LAST PASS · STALE DATA";$("model-run-state").className="feed-pill error";$("signal-caption").textContent="Showing the last completed forecast; historical feed needs attention.";}else{$("model-status-label").textContent="MODEL WAITING";$("model-status").classList.remove("active");$("model-run-state").textContent="NO MODEL RUN";$("model-run-state").className="feed-pill error";$("signal-caption").textContent="Forecast unavailable · historical candles have not loaded.";$("signal-word").textContent="—";$("signal-arrow").textContent="—";$("forecast").textContent="—";$("model-detail").textContent="The model has not run because completed candle data is unavailable.";$("forecast-detail").textContent="No forecast is being presented.";}drawChart();}
  finally{S.busy=false}
 }
 function bot(on){
