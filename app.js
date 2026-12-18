@@ -8,7 +8,7 @@ const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).
 const num=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const time=t=>new Date(t).toLocaleTimeString();
 $("clock").textContent="--:--:-- UTC";setInterval(()=>$("clock").textContent=new Date().toISOString().slice(11,19)+" UTC",1000);
-function equity(){return S.usdt+S.btc*(S.close||S.price||0)}
+function equity(){return S.usdt+S.btc*(S.price||S.close||0)}
 function wallet(){
  const e=equity(),p=e-10000,q=Number($("order-size").value)||.01,px=S.close;
  $("equity").textContent=money(e);$("usdt").textContent=money(S.usdt);$("btc").textContent=num(S.btc,6);
@@ -17,6 +17,7 @@ function wallet(){
  $("equity-change").className="neutral-tag "+(p>0?"positive":p<0?"negative":"");
  $("notional").textContent=px?money(px*q):"—";$("position-state").textContent=S.btc>0?"HOLDING BTC":"HOLDING CASH";
  $("execution-price").textContent=px?money(px):"Waiting for candle close";
+ $("execution-price-time").textContent=S.candles.length?"CLOSED "+time(S.candles.at(-1).time):"NO CLOSED CANDLE";
  $("buy-btn").disabled=!px||S.usdt<px*q*(1+C.fee);$("sell-btn").disabled=!px||S.btc<q;
 }
 function setConnection(ok){S.connected=ok;$("connection-label").textContent=ok?"Live trade stream connected":"Live trade stream reconnecting";$("live-feed-state").textContent=ok?"LIVE STREAM":"RECONNECTING";$("live-feed-state").className="feed-pill "+(ok?"ready":"error");}
@@ -207,7 +208,7 @@ $("order-size").addEventListener("input",wallet);
 $("buy-threshold-input").addEventListener("change",e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v>=0)C.buy=v/100;else e.target.value=(C.buy*100).toFixed(2)});
 $("sell-threshold-input").addEventListener("change",e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v<=0)C.sell=v/100;else e.target.value=(C.sell*100).toFixed(2)});
 $("timeframe-select").addEventListener("change",e=>{if(!MS[e.target.value])return;C.interval=e.target.value;resetModel();S.candles=[];clearTimeout(refreshTimer);refresh()});
-$("clear-history").addEventListener("click",()=>{S.trades=[];tradesUI()});
+$("clear-history").addEventListener("click",()=>{S.trades=[];tradesUI();executionFeedback("Journal cleared","Session history was cleared. Wallet balances and the paper-trading session were not changed.");});
 const graph=createUnrollGraph({canvas:$("unroll-canvas"),stage:$("unroll-stage"),tip:$("unroll-tip")});
 // Keep the section navigation synchronized with the content currently in view.
 const sectionLinks=[...document.querySelectorAll(".nav-item[href^='#']")];
