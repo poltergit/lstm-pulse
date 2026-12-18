@@ -1,5 +1,5 @@
 # LSTM-Pulse
-**Predict. Analyze. Simulate.**
+**Predict. Analyze. Simulate.**\n\n> Interface direction: a focused research workstation with Midnight and Daylight themes, explicit live-feed versus historical-data status, and honest model diagnostics.
 
 LSTM-Pulse is an educational BTC/USDT forecasting and automated paper-trading workstation built in browser JavaScript. It extends the architecture of the [MSU-IIT BZUI-LSTM-BTCUSDT reference project](https://github.com/msuiit-ph/BZUI-LSTM-BTCUSDT) with an in-code virtual account, forecast-driven BUY/SELL/HOLD decisions, simulated order execution, portfolio accounting, and model visualizations.
 
@@ -24,7 +24,7 @@ LSTM-Pulse is an educational BTC/USDT forecasting and automated paper-trading wo
 ## Architecture
 
 - **`index.html`** — dashboard, account metrics, bot controls, forecast monitor, gate diagnostics and unrolled network panel.
-- **`styles.css`** — responsive dark workstation interface.
+- **`styles.css`** — responsive Midnight / Daylight design system and workstation interface.
 - **`app.js`** — public market feeds, closed-candle training loop, forecast projection, wallet accounting, strategy evaluation and simulated execution.
 - **`tiny-lstm.js`** — single-cell scalar-input LSTM with forget, input, candidate and output gates and BPTT training.
 - **`unroll-graph.js`** — interactive canvas visualization of sequential LSTM states.
@@ -52,7 +52,7 @@ The gate monitor exposes the latest forward-pass forget, input, candidate and ou
 | Parameter | Value |
 |---|---:|
 | Symbol | BTCUSDT |
-| Default interval | 1s (selectable: 1s, 1m, 5m, 15m, 1h) |
+| Requested default interval | 1s (selectable: 1s, 1m, 5m, 15m, 1h) |\n| Effective interval | Selected interval, with automatic 1m fallback if 1s history is unavailable or insufficient |
 | Input window | 20 closed candles |
 | Forecast horizon | 20 steps |
 | Training epochs per new closed candle | 30 |
@@ -75,7 +75,7 @@ The order quantity can be changed in the paper-trading panel. The BUY signal req
 
 The account and history are held in JavaScript memory for the current page session. Reloading the page starts a fresh wallet. Reset Wallet also stops the bot and clears the trade history.
 
-## Run locally
+## Interface and data availability\n\n- Use the theme control in the top bar to switch between Midnight and Daylight; the preference is saved in the current browser.\n- The live trade WebSocket and historical candle REST feed are tracked separately. A connected live ticker does not imply historical candles are available.\n- The default request is 1-second candles. When the public endpoint returns no completed candles or fewer than the minimum training requirement, the app retries using 1-minute candles and displays the actual interval.\n- The LSTM gate monitor and unrolled network remain in an explicit waiting state until a real forward pass has completed; placeholder values are not presented as live diagnostics.\n\n## Run locally
 
 Requirements: a modern browser, Python 3 (or another static HTTP server), and internet access for public market data.
 
