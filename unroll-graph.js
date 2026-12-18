@@ -1,10 +1,10 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function createUnrollGraph({canvas,stage,tip}){
- const ctx=canvas.getContext("2d");let nodes=[],scale=1,pan=0,drag=null,hover=null,dpr=1,w=0,h=0;
+ const ctx=canvas.getContext("2d");let nodes=[],scale=1,pan=0,drag=null,hover=null,dpr=1,w=0,h=0,userView=false;
  const resize=()=>{const r=stage.getBoundingClientRect();w=r.width;h=r.height;dpr=devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;draw()};
  new ResizeObserver(resize).observe(stage);
  function positions(){const span=Math.max(1,nodes.length-1)*104;return nodes.map((n,i)=>({x:(i-(nodes.length-1)/2)*104,y:0,...n}))}
- function update(cache,yNorm,closes){nodes=cache.map((s,i)=>({step:i+1,x:(i-(cache.length-1)/2)*104,y:0,input:s.x,f:s.f,g:s.i,candidate:s.cTilde,o:s.o,cell:s.c,hidden:s.h,close:closes[i]}));nodes.push({step:"ŷ",x:(cache.length-(cache.length-1)/2)*104,y:0,output:yNorm});draw()}
+ function update(cache,yNorm,closes){nodes=cache.map((s,i)=>({step:i+1,x:(i-(cache.length-1)/2)*104,y:0,input:s.x,f:s.f,g:s.i,candidate:s.cTilde,o:s.o,cell:s.c,hidden:s.h,close:closes[i]}));nodes.push({step:"ŷ",x:(cache.length-(cache.length-1)/2)*104,y:0,output:yNorm});if(!userView&&w){const min=nodes[0].x,max=nodes.at(-1).x;scale=clamp((w-70)/(max-min+70),.25,1);pan=0}draw()}
  function screen(n){return{x:w/2+pan+n.x*scale,y:h/2+n.y*scale}}
  function draw(){
   if(!w||!h)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
@@ -19,6 +19,6 @@ export function createUnrollGraph({canvas,stage,tip}){
  canvas.addEventListener("pointerup",e=>{drag=null;if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)});
  canvas.addEventListener("pointercancel",()=>drag=null);
  canvas.addEventListener("pointerleave",()=>{if(!drag){hover=null;tip.hidden=true;draw()}});
- canvas.addEventListener("wheel",e=>{e.preventDefault();scale=clamp(scale*Math.exp(-e.deltaY*.001),.35,2.5);draw()},{passive:false});
- return{update,zoomBy(f){scale=clamp(scale*f,.35,2.5);draw()},reset(){scale=1;pan=0;draw()}};
+ canvas.addEventListener("wheel",e=>{e.preventDefault();scale=clamp(scale*Math.exp(-e.deltaY*.001),.25,2.5);userView=true;draw()},{passive:false});
+ return{update,zoomBy(f){scale=clamp(scale*f,.25,2.5);userView=true;draw()},reset(){userView=false;pan=0;if(nodes.length&&w){scale=clamp((w-70)/(nodes.at(-1).x-nodes[0].x+70),.25,1)}else scale=1;draw()}};
 }
