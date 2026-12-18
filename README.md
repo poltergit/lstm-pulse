@@ -1,37 +1,83 @@
 # LSTM-Pulse
-
 **Predict. Analyze. Simulate.**
 
-LSTM-Pulse is an educational BTC/USDT forecasting and paper-trading workstation. It pairs a small browser-based LSTM with a virtual wallet so the forecasting workflow can be inspected without placing cryptocurrency orders.
+LSTM-Pulse is an educational BTC/USDT forecasting and automated paper-trading workstation built in browser JavaScript. It extends the architecture of the [MSU-IIT BZUI-LSTM-BTCUSDT reference project](https://github.com/msuiit-ph/BZUI-LSTM-BTCUSDT) with an in-code virtual account, forecast-driven BUY/SELL/HOLD decisions, simulated order execution, portfolio accounting, and model visualizations.
 
-## Current implementation
+> **Safety boundary:** This project uses a local JavaScript dummy wallet only. It does not create or connect to a real exchange account, use API keys, use an external testnet, or submit cryptocurrency transactions. Binance endpoints are used only for public market data.
 
-- Responsive dark workstation interface.
-- Binance public trade WebSocket for the live last-trade display.
-- Binance public klines REST endpoint for historical, closed BTC/USDT candles.
-- A 20-candle input window and recursive 20-step forecast.
-- Percentage-return preprocessing with mean/std normalization.
-- TinyLSTM training using BPTT: 30 epochs per newly observed closed candle, learning rate 0.005.
-- Experimental BUY / SELL / HOLD classification using endpoint-move thresholds of +0.05% / -0.05%.
-- Basic out-of-sample one-step prediction comparison against a repeat-last-close baseline.
-- Virtual wallet initialized with **10,000 USDT and 0 BTC**.
-- Manual simulated orders with a 0.10% fee and local-session activity history.
+## Laboratory requirements coverage
 
-## Model and data workflow
+| Requirement | Implementation |
+|---|---|
+| JavaScript dummy account: 10,000 USDT and 0 BTC | In-memory wallet initialized in `app.js` |
+| Track USDT, BTC, position, equity and net PnL | Live portfolio readouts; equity marked to latest closed candle |
+| Reset account | Reset Wallet stops the bot, restores starting balances and clears session history |
+| TinyLSTM forecasts from closed candles | Adapted `TinyLSTM` with BPTT, return normalization and sliding training windows |
+| BUY / SELL / HOLD thresholds | BUY at or above +0.05%; SELL at or below -0.05%; otherwise HOLD, subject to wallet availability |
+| Simulated execution at latest closed candle | Manual and bot orders use the latest closed candle close, never the live tick price |
+| Order sizing and transaction costs | Configurable fixed BTC quantity; 0.10% simulated fee |
+| Trade history | Timestamp, side, execution price, quantity, forecast change, and post-order USDT/BTC balances |
+| Bot controls | Start, Stop and Reset Wallet |
+| Live model visualizations | Gate monitor and interactive unrolled sequence graph |
+| Public repository and documentation | Source, setup instructions, parameters and screenshot evidence directory |
 
-1. Load recent BTCUSDT klines from Binance's public REST API.
-2. Exclude the currently forming candle.
-3. Convert close prices into percentage returns.
-4. Normalize returns using the mean and standard deviation calculated when the model is initialized.
-5. Build overlapping training samples containing 20 normalized returns and the following return as target.
-6. Train the TinyLSTM for 30 epochs at a learning rate of 0.005 when a new closed candle is observed.
-7. Recursively feed each predicted return back into the model to generate 20 future price estimates.
+## Architecture
 
-The model implementation is kept in `tiny-lstm.js` and adapted from the educational reference project [msuiit-ph/BZUI-LSTM-BTCUSDT](https://github.com/msuiit-ph/BZUI-LSTM-BTCUSDT). The reference model has only 14 parameters and is not expected to forecast markets reliably.
+- **`index.html`** — dashboard, account metrics, bot controls, forecast monitor, gate diagnostics and unrolled network panel.
+- **`styles.css`** — responsive dark workstation interface.
+- **`app.js`** — public market feeds, closed-candle training loop, forecast projection, wallet accounting, strategy evaluation and simulated execution.
+- **`tiny-lstm.js`** — single-cell scalar-input LSTM with forget, input, candidate and output gates and BPTT training.
+- **`unroll-graph.js`** — interactive canvas visualization of sequential LSTM states.
+- **`screenshots/`** — required local test evidence.
+
+The TinyLSTM implementation is adapted from the reference project. The model is deliberately small and educational; its output is not a validated trading strategy.
+
+## Data and model pipeline
+
+1. Connect to Binance's public BTCUSDT trade WebSocket for the live last-trade display.
+2. Fetch historical klines from the public `/api/v3/klines` endpoint. No credentials are sent.
+3. Filter out the currently forming candle; model training and bot decisions use closed candles only.
+4. Convert close prices to percentage returns and normalize them using the initial training sample's mean and standard deviation.
+5. Construct overlapping samples of 20 normalized returns and the following return as target.
+6. Train the TinyLSTM for 30 epochs at a learning rate of 0.005 when a new closed candle arrives.
+7. Recursively feed model-predicted returns into the network to produce a 20-step forecast.
+8. Compare the projected endpoint with the latest closed candle close to calculate forecast percentage movement.
+9. Convert that movement to BUY / SELL / HOLD using the thresholds and available virtual wallet balances.
+10. If the bot is running and a new closed candle has been evaluated, execute an eligible order at that candle's close.
+
+The gate monitor exposes the latest forward-pass forget, input, candidate and output values, together with cell and hidden states. The unrolled graph represents the 20 sequence steps and allows inspection of each cell's values.
+
+## Simulation parameters
+
+| Parameter | Value |
+|---|---:|
+| Symbol | BTCUSDT |
+| Default interval | 1s (selectable: 1s, 1m, 5m, 15m, 1h) |
+| Input window | 20 closed candles |
+| Forecast horizon | 20 steps |
+| Training epochs per new closed candle | 30 |
+| Learning rate | 0.005 |
+| BUY threshold | +0.05% |
+| SELL threshold | -0.05% |
+| Starting virtual balance | 10,000.00 USDT |
+| Starting BTC | 0 BTC |
+| Default order size | 0.01 BTC (editable in the dashboard) |
+| Simulated fee | 0.10% per order |
+
+The order quantity can be changed in the paper-trading panel. The BUY signal requires enough virtual USDT to cover the order and fee. A SELL signal requires a positive BTC position; if the remaining position is smaller than the configured order size, the bot sells the remaining quantity.
+
+## Portfolio accounting
+
+- BUY: deduct `price × quantity + fee` from virtual USDT and add quantity to virtual BTC.
+- SELL: deduct quantity from virtual BTC and credit `price × quantity - fee` to virtual USDT.
+- Equity: `USDT balance + BTC balance × latest closed candle close`.
+- Net PnL: `current portfolio equity - 10,000 USDT`.
+
+The account and history are held in JavaScript memory for the current page session. Reloading the page starts a fresh wallet. Reset Wallet also stops the bot and clears the trade history.
 
 ## Run locally
 
-No build step or package installation is required.
+Requirements: a modern browser, Python 3 (or another static HTTP server), and internet access for public market data.
 
 ```bash
 git clone https://github.com/poltergit/lstm-pulse.git
@@ -39,35 +85,49 @@ cd lstm-pulse
 python -m http.server 8000
 ```
 
-Open http://localhost:8000 in a modern browser. The page uses JavaScript modules, so serve it over HTTP rather than opening the HTML file directly. Internet access is required for Binance public market data and Google Fonts.
+Open [http://localhost:8000](http://localhost:8000). Do not open `index.html` directly from the filesystem; ES modules require an HTTP origin. No package installation, API key, exchange account or secret is required.
 
-## Safety and interpretation
+## Test procedure
 
-- Paper trading only. The app does not submit exchange orders.
-- No Binance API keys or private account credentials are used.
-- The virtual wallet and trade history exist only in the current browser session and reset on reload.
-- The LSTM output is experimental. BUY / SELL / HOLD labels are threshold classifications of the model's projected endpoint, not validated trading recommendations.
-- Confidence is deliberately marked **Not calibrated**; the application does not invent a confidence score.
-- The prediction check compares available one-step predictions with later candle closes and a repeat-last-close baseline. It is not a guarantee of future accuracy.
-- Automated execution remains disabled pending further validation and risk-control testing.
+1. Start the local HTTP server and open the dashboard.
+2. Wait for the public trade stream and historical closed candles to load.
+3. Confirm the starting wallet reads 10,000.00 USDT and 0.000000 BTC.
+4. Choose an active candle interval (1s is the default for faster lab testing).
+5. Start the bot. It evaluates each newly closed candle once and only trades when the forecast threshold and wallet checks allow it.
+6. Observe account balances, equity, PnL, model gates, forecast overlay and trade history.
+7. Stop the bot and use Reset Wallet to repeat the run.
+8. Capture the three required screenshots listed below and add the actual image files to `screenshots/`.
 
-## Project structure
+## Test evidence — screenshots required
 
-```
-lstm-pulse/
-├── index.html
-├── styles.css
-├── app.js
-├── tiny-lstm.js
-└── README.md
-```
+The repository includes a `screenshots/` directory. The three screenshots must be captured from an actual local browser test; placeholder or fabricated images are intentionally not included.
 
-## Known limitations / next work
+| Required evidence | File name | What must be visible |
+|---|---|---|
+| Dummy account & portfolio summary | `screenshots/01-portfolio.png` | USDT, BTC, total equity and net PnL, including an updated balance after a simulated order |
+| Simulated trade execution log | `screenshots/02-trade-history.png` | At least one automated BUY and/or SELL with timestamp, price, quantity, forecast change and post-trade balances |
+| Forecast chart & network visualizations | `screenshots/03-lstm-visualization.png` | BTC/USDT chart with forecast overlay, live gate values and unrolled LSTM graph |
 
-- Model diagnostics and forecast visualization can be expanded, including gate-state inspection and an unrolled network view.
-- Candle timeframe, input window, training epochs, and forecast horizon are currently fixed in configuration.
-- Historical prediction scoring is session-local and limited by the candles retained in the current fetch.
-- Wallet persistence, configurable order sizing, robust trade validation, automated paper execution, and full browser QA remain future work.
-- Public Binance endpoints may be unavailable due to network, regional, or provider restrictions.
+After capturing, ensure the filenames match the table above. The images can then be embedded here and committed with the source. Do not claim a trade occurred unless the local run actually records one.
 
-LSTM-Pulse is a student learning project, not investment advice or a production trading system. All orders are simulated.
+## Evaluation notes and limitations
+
+- BUY / SELL / HOLD labels are threshold-based classifications of a tiny experimental model's endpoint projection. They are not calibrated confidence estimates or financial recommendations.
+- The displayed MAPE compares recorded one-step predictions with later closed candle values and a repeat-last-close baseline. It is a small rolling diagnostic, not proof of generalization.
+- Public Binance endpoints may be unavailable or rate-limited depending on network, region and provider availability.
+- The virtual wallet and trade log are session-local; persistence is not part of this lab's in-code dummy-account requirement.
+- Automated paper trading is controlled explicitly by Start and Stop. Orders remain simulated only.
+
+## Submission checklist
+
+- [x] Public GitHub repository.
+- [x] Source code and README committed.
+- [x] In-code dummy wallet and reset control.
+- [x] LSTM signal logic and simulated execution.
+- [x] Start / Stop controls and trade history.
+- [x] Gate and unrolled network visualizations.
+- [ ] Run the application in a local browser and capture all three real screenshots.
+- [ ] Review the screenshots and test results, then commit the images.
+- [ ] Submit the public repository URL on MOLE: Course ID **9867**, Section **2**.
+
+LSTM-Pulse is a student learning project, not a production trading system. All orders are simulated.
