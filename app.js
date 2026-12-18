@@ -51,7 +51,7 @@ async function candles(){
     const parsed=rows.filter(x=>Array.isArray(x)&&x.length>=7&&Number(x[6])<Date.now()-250)
      .map(x=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),closeTime:Number(x[6])}))
      .filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.close)&&x.close>0);
-    if(!parsed.length)throw Error("The endpoint returned no completed "+interval+" candles");
+    if(parsed.length<C.window+3)throw Error("Only "+parsed.length+" completed "+interval+" candles returned; "+(C.window+3)+" are required");
     C.effectiveInterval=interval;
     $("timeframe-select").value=C.interval;
     $("effective-interval").textContent=interval===C.interval?interval.toUpperCase():interval.toUpperCase()+" FALLBACK";
@@ -68,7 +68,7 @@ async function candles(){
  $("candle-feed-state").className="feed-pill error";
  throw Error("Historical candle feed unavailable. "+failures.join(" | "));
 }
-function resetModel(){S.model=new TinyLSTM();S.norm=null;S.trained=null;S.forecast=[];S.last=null;S.predictions.clear();S.scored=[];S.lastTradeCandle=null;$("model-run-state").textContent="WAITING FOR DATA";$("model-run-state").className="feed-pill";$("model-empty").hidden=false;for(const k of ["f","i","c","o"]){$("gate-"+k).textContent="—";$("gate-"+k+"-bar").style.width="0%"}for(const k of ["x","cell","hidden","y"])$("state-"+k).textContent="—";graph.clear();}
+function resetModel(){S.model=new TinyLSTM();S.norm=null;S.trained=null;S.forecast=[];S.last=null;S.predictions.clear();S.scored=[];S.lastTradeCandle=null;$("model-run-state").textContent="WAITING FOR DATA";$("model-run-state").className="feed-pill";$("model-empty").hidden=false;$("graph-empty").hidden=false;for(const k of ["f","i","c","o"]){$("gate-"+k).textContent="—";$("gate-"+k+"-bar").style.width="0%"}for(const k of ["x","cell","hidden","y"])$("state-"+k).textContent="—";graph.clear();}
 function train(cs){
  if(cs.length<C.window+3)throw Error("Waiting for enough closed candles.");
  const last=cs.at(-1);if(last.time===S.trained)return false;
@@ -108,7 +108,7 @@ function gates(){
  }
  $("state-x").textContent=num(n.x,3);$("state-cell").textContent=num(n.c,3);
  $("state-hidden").textContent=num(n.h,3);$("state-y").textContent=num(n.yNorm,3);
- graph.update(n.cache,n.yNorm,n.closes);
+ graph.update(n.cache,n.yNorm,n.closes);$("graph-empty").hidden=true;
 }
 function drawChart(){
  const c=$("price-chart"),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width||!r.height)return;
