@@ -83,7 +83,7 @@ function train(cs){
  for(let i=1;i<C.horizon;i++){const y=S.model.forward(seq).yPred;add(y);seq.push(y);seq.shift()}
  S.trained=last.time;S.forecast=future;S.close=last.close;S.move=(future.at(-1)/last.close-1)*100;
  const orderQty=Number($("order-size").value)||.01;
- S.signal=S.move>=C.buy*100&&S.usdt>=last.close*orderQty*(1+C.fee)?"BUY":S.move<=C.sell*100&&S.btc>0?"SELL":"HOLD";
+ S.signal=S.move>=C.buy*100?"BUY":S.move<=C.sell*100?"SELL":"HOLD";
  S.predictions.set(last.time+MS[C.effectiveInterval],future[0]);
  while(S.predictions.size>1500)S.predictions.delete(S.predictions.keys().next().value);
  const f=first.cache.at(-1);
@@ -151,18 +151,35 @@ function tradesUI(){
  const b=$("trade-rows");b.innerHTML=S.trades.length?S.trades.slice(0,40).map(t=>`<tr><td>${t.time}</td><td class="${t.side==="BUY"?"type-buy":"type-sell"}">${t.side}</td><td>${money(t.price)}</td><td>${num(t.qty,6)}</td><td>${t.move>=0?"+":""}${num(t.move,3)}%</td><td>${money(t.usdt)}</td><td>${num(t.btc,6)}</td></tr>`).join(""):'<tr class="empty-row"><td colspan="7">No simulated orders yet. Start the bot or place a manual paper order.</td></tr>';
  $("trade-count").textContent=S.trades.length+" RECORDS";
 }
+function executionFeedback(title,detail,state="idle"){
+ const box=$("execution-feedback");if(!box)return;
+ box.dataset.state=state;$("execution-feedback-title").textContent=title;
+ $("execution-feedback-detail").textContent=detail;
+ $("execution-feedback-time").textContent=new Date().toLocaleTimeString();
+}
 function order(side,price,move,source="MANUAL",qty=Number($("order-size").value)){
- if(!(qty>0&&Number.isFinite(qty)&&price>0))return false;const gross=qty*price,fee=gross*C.fee;
- if(side==="BUY"){if(S.usdt<gross+fee)return false;S.usdt-=gross+fee;S.btc+=qty}
- else{if(S.btc+1e-10<qty)return false;S.btc-=qty;S.usdt+=gross-fee}
+ if(!(qty>0&&Number.isFinite(qty)&&price>0)){executionFeedback("Order not placed","Enter a valid BTC quantity and wait for a completed candle price.","warning");return false;}
+ const gross=qty*price,fee=gross*C.fee;
+ if(side==="BUY"&&S.usdt<gross+fee){executionFeedback("BUY not placed","Insufficient USDT for the selected quantity and simulated fee.","warning");return false;}
+ if(side==="SELL"&&S.btc+1e-10<qty){executionFeedback("SELL not placed","The virtual BTC position is smaller than the requested quantity.","warning");return false;}
+ if(side==="BUY"){S.usdt-=gross+fee;S.btc+=qty}else{S.btc-=qty;S.usdt+=gross-fee}
  S.trades.unshift({time:new Date().toLocaleString(),side,price,qty,move,usdt:S.usdt,btc:S.btc,source});
- tradesUI();wallet();return true;
+ tradesUI();wallet();executionFeedback(side+" order simulated",source+" fill · "+num(qty,6)+" BTC at "+money(price)+" · fee "+money(fee)+".","success");return true;
 }
 function runBot(candle){
- if(!S.bot||S.lastTradeCandle===candle.time)return;S.lastTradeCandle=candle.time;
- if(S.signal==="BUY"&&S.usdt>0){if(!order("BUY",candle.close,S.move,"BOT"))$("bot-description").textContent="BUY skipped · insufficient USDT"}
- else if(S.signal==="SELL"&&S.btc>0){let q=Math.min(Number($("order-size").value),S.btc);if(!order("SELL",candle.close,S.move,"BOT",q))$("bot-description").textContent="SELL skipped · no BTC"}
- else $("bot-description").textContent=S.signal==="HOLD"?"Running · HOLD · no order":"Running · signal blocked by wallet balance";
+ if(S.lastTradeCandle===candle.time)return;S.lastTradeCandle=candle.time;
+ if(!S.bot){executionFeedback(S.signal+" signal evaluated","New closed candle checked at "+money(candle.close)+". Automation is stopped; no order was placed.");return;}
+ if(S.signal==="BUY"){
+  if(order("BUY",candle.close,S.move,"BOT"))$("bot-description").textContent="Running · BUY filled on closed candle";
+  else $("bot-description").textContent="Running · BUY skipped · check virtual balance";
+ }else if(S.signal==="SELL"){
+  const q=Math.min(Number($("order-size").value),S.btc);
+  if(q>0&&order("SELL",candle.close,S.move,"BOT",q))$("bot-description").textContent="Running · SELL filled on closed candle";
+  else{executionFeedback("SELL skipped · no BTC position","The forecast crossed the SELL threshold, but the virtual wallet has no BTC to sell.","warning");$("bot-description").textContent="Running · SELL skipped · no BTC position";}
+ }else{
+  executionFeedback("HOLD · no order placed","Forecast movement "+(S.move>=0?"+":"")+num(S.move,3)+"% is inside the configured BUY / SELL thresholds.","idle");
+  $("bot-description").textContent="Running · HOLD · no order";
+ }
 }
 let refreshTimer=null;
 function refreshDelay(){const interval=MS[C.effectiveInterval]||1000;return interval<=1000?1200:interval<=60000?5000:interval<=300000?10000:interval<=900000?15000:30000;}
