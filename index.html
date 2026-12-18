@@ -1,87 +1,74 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0b0d10">
-  <meta name="description" content="LSTM-Pulse — BTC/USDT forecasting and paper-trading workstation.">
-  <title>LSTM-Pulse — Market workstation</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101411"><meta name="description" content="LSTM-Pulse — BTC/USDT forecasting and simulated paper-trading research terminal.">
+<title>LSTM/PULSE — Intelligence in motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="app-shell">
-  <aside class="sidebar">
-    <a class="brand" href="#" aria-label="LSTM Pulse home"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>LSTM<span class="brand-light">/PULSE</span></span></a>
-    <div class="workspace-label">WORKSPACE</div>
-    <nav class="nav">
-      <a class="nav-item active" href="#overview"><span class="nav-icon">◫</span> Overview <span class="nav-indicator"></span></a>
-      <a class="nav-item" href="#market"><span class="nav-icon">⌁</span> Market data</a>
-      <a class="nav-item" href="#activity"><span class="nav-icon">↗</span> Trade activity</a>
-    </nav>
-    <div class="sidebar-bottom">
-      <div class="connection-card"><div class="connection-top"><span class="live-dot"></span><span>SIMULATION MODE</span></div><p>Virtual funds only.<br>No exchange orders are placed.</p></div>
-      <div class="profile"><div class="avatar">LP</div><div><strong>Paper account</strong><small>Local session</small></div><span class="profile-menu">···</span></div>
-    </div>
-  </aside>
-
-  <main class="main">
-    <header class="topbar"><div class="breadcrumb">WORKSPACE <span>/</span> <b>OVERVIEW</b></div><div class="topbar-right"><span class="market-status"><span class="live-dot"></span><span id="connection-label">Connecting to market</span></span><span class="top-divider"></span><span class="clock" id="clock">--:--:-- UTC</span></div></header>
-    <section class="page-heading" id="overview"><div><div class="eyebrow"><span class="eyebrow-line"></span> PAPER TRADING TERMINAL <span class="version">V 0.1</span></div><h1>Market overview<span class="heading-period">.</span></h1><p class="subtitle">A clear view of the market. A controlled space to test a model.</p></div><div class="heading-actions"><span class="pair-pill"><span class="coin-icon">₿</span> BTC <span class="slash">/</span> USDT <span class="caret">⌄</span></span><span class="session-pill"><span class="live-dot"></span> PAPER SESSION</span></div></section>
-
-    <section class="metrics-grid" aria-label="Account metrics">
-      <article class="metric-card balance-card"><div class="metric-label">PORTFOLIO VALUE <span class="info">i</span></div><div class="metric-value" id="equity">$10,000.00</div><div class="metric-foot"><span class="neutral-tag" id="equity-change">— 0.00%</span><span>Starting balance $10,000</span></div><div class="balance-spark" aria-hidden="true"><svg viewBox="0 0 180 54" preserveAspectRatio="none"><path d="M0 42 C18 40 21 25 38 31 S58 43 74 27 S99 32 113 20 S139 30 151 14 S169 20 180 5" /></svg></div></article>
-      <article class="metric-card"><div class="metric-label">AVAILABLE USDT</div><div class="metric-value" id="usdt">$10,000.00</div><div class="metric-foot"><span class="metric-note">Ready to deploy</span><span class="metric-symbol">◎</span></div></article>
-      <article class="metric-card"><div class="metric-label">BTC HOLDINGS</div><div class="metric-value" id="btc">0.000000</div><div class="metric-foot"><span class="metric-note">Spot position</span><span class="metric-symbol">₿</span></div></article>
-      <article class="metric-card"><div class="metric-label">UNREALIZED P&amp;L</div><div class="metric-value" id="pnl">$0.00</div><div class="metric-foot"><span class="metric-note">Net portfolio P&amp;L</span><span class="metric-symbol">↗</span></div></article>
-    </section>
-
-    <section class="content-grid" id="market">
-      <article class="panel chart-panel"><div class="panel-header"><div><div class="section-kicker">MARKET / SPOT</div><h2>BTC / USDT <span class="exchange-label">BINANCE</span></h2></div><div class="chart-tools"><label class="control-label" for="timeframe-select">INTERVAL</label><select id="timeframe-select" class="control-select"><option value="1s" selected>1s</option><option value="1m">1m</option><option value="5m">5m</option><option value="15m">15m</option><option value="1h">1h</option></select></div></div>
-        <div class="price-row"><div class="current-price" id="market-price">$—</div><div class="price-change" id="market-change">Waiting for feed</div><div class="price-meta">LAST TRADE <span id="last-update">—</span></div></div>
-        <div class="chart-wrap"><div class="chart-y-labels"><span id="axis-top">—</span><span id="axis-mid">—</span><span id="axis-bottom">—</span></div><canvas id="price-chart" aria-label="BTC USDT recent price chart"></canvas><div class="chart-watermark">LSTM<span>/</span>PULSE</div><div class="chart-empty" id="chart-empty">Waiting for public BTC/USDT market data…</div></div>
-        <div class="chart-footer"><span><i class="legend-dot price-dot"></i> BTC/USDT · LAST TRADE</span><span>PUBLIC MARKET FEED <b id="feed-state">CONNECTING</b></span></div>
-      </article>
-
-      <article class="panel signal-panel"><div class="panel-header"><div><div class="section-kicker">MODEL OUTPUT / LIVE</div><h2>Signal monitor</h2></div><span class="model-status" id="model-status"><span class="status-dot"></span> <span id="model-status-label">MODEL WAITING</span></span></div>
-        <div class="signal-display"><div class="signal-orbit"><div class="orbit-ring"></div><div class="signal-core"><span id="signal-arrow">—</span></div></div><div class="signal-word" id="signal-word">HOLD</div><div class="signal-caption" id="signal-caption">Loading closed BTC/USDT candles…</div></div>
-        <div class="signal-stats"><div><span>FORECAST MOVE</span><b id="forecast">—</b></div><div><span>CONFIDENCE</span><b id="confidence">Not calibrated</b></div></div><div class="model-detail" id="model-detail">Waiting for historical candle data.</div><div class="model-detail" id="forecast-detail">No forecast available.</div><div class="model-detail" id="prediction-check">Out-of-sample check: waiting for next candle close.</div>
-        <div class="signal-note"><span class="note-icon">i</span><p id="signal-note-text">Forecasts are experimental and are not validated trading signals.</p></div>
-      </article>
-    </section>
-
-
-    <section class="panel model-lab" id="model-lab">
-      <div class="panel-header"><div><div class="section-kicker">MODEL INSPECTION / LIVE STATE</div><h2>LSTM gate monitor</h2></div><span class="simulation-tag">FORWARD PASS</span></div>
-      <div class="gate-grid">
-        <div class="gate-card"><span>FORGET GATE · fₜ</span><b id="gate-f">—</b><div class="gate-track"><i id="gate-f-bar"></i></div><small>Retained cell memory</small></div>
-        <div class="gate-card"><span>INPUT GATE · iₜ</span><b id="gate-i">—</b><div class="gate-track"><i id="gate-i-bar"></i></div><small>New memory admitted</small></div>
-        <div class="gate-card"><span>CANDIDATE · c̃ₜ</span><b id="gate-c">—</b><div class="gate-track signed"><i id="gate-c-bar"></i></div><small>Candidate cell content</small></div>
-        <div class="gate-card"><span>OUTPUT GATE · oₜ</span><b id="gate-o">—</b><div class="gate-track"><i id="gate-o-bar"></i></div><small>Hidden-state exposure</small></div>
-      </div>
-      <div class="state-readout"><span>INPUT zₜ <b id="state-x">—</b></span><span>CELL cₜ <b id="state-cell">—</b></span><span>HIDDEN hₜ <b id="state-hidden">—</b></span><span>NORMALIZED ŷ <b id="state-y">—</b></span></div>
-    </section>
-    <section class="panel unroll-panel">
-      <div class="panel-header"><div><div class="section-kicker">SEQUENCE / COMPUTATION GRAPH</div><h2>Unrolled LSTM sequence</h2></div><div class="graph-tools"><button id="graph-zoom-out" class="text-button" type="button">−</button><button id="graph-zoom-in" class="text-button" type="button">+</button><button id="graph-reset" class="text-button" type="button">FIT</button></div></div>
-      <p class="graph-caption">Each node represents one time step in the 20-candle input window. Hover or tap a cell to inspect its gate values.</p>
-      <div class="unroll-stage" id="unroll-stage"><canvas id="unroll-canvas" aria-label="Interactive unrolled LSTM sequence visualization"></canvas><div class="unroll-tip" id="unroll-tip" hidden></div></div>
-    </section>
-    <section class="lower-grid">
-      <article class="panel trading-panel"><div class="panel-header"><div><div class="section-kicker">EXECUTION / SIMULATED</div><h2>Paper trading</h2></div><span class="simulation-tag">VIRTUAL WALLET</span></div>
-        <div class="trade-summary"><div><span>ORDER SIZE</span><b><input id="order-size" class="inline-input" type="number" min="0.000001" step="0.001" value="0.010000"> <small>BTC</small></b></div><div><span>EST. NOTIONAL</span><b id="notional">—</b></div></div>
-        <div class="wallet-position"><span>ACTIVE POSITION</span><b id="position-state">HOLDING CASH</b><span>EXECUTION PRICE</span><b id="execution-price">Waiting for candle close</b></div>
-        <div class="trade-buttons"><button class="trade-button buy" id="buy-btn" disabled><span>↗</span> Buy BTC</button><button class="trade-button sell" id="sell-btn" disabled><span>↘</span> Sell BTC</button></div>
-        <div class="bot-control"><div><strong>Automated execution</strong><small id="bot-description">Stopped · signals are monitor-only</small></div><span class="bot-status stopped" id="bot-status">STOPPED</span></div>
-        <div class="bot-actions"><button class="control-button start" id="bot-start" type="button">Start bot</button><button class="control-button" id="bot-stop" type="button" disabled>Stop</button><button class="control-button reset" id="wallet-reset" type="button">Reset wallet</button></div>
-        <div class="strategy-readout"><label>BUY ≥ <input id="buy-threshold-input" class="threshold-input" type="number" step="0.01" min="0" value="0.05">%</label><label>SELL ≤ <input id="sell-threshold-input" class="threshold-input" type="number" step="0.01" max="0" value="-0.05">%</label><span>FEE <b>0.10%</b></span></div>
-        <div class="risk-note">MANUAL ORDERS ARE SIMULATED · 0.10% ESTIMATED FEE</div>
-      </article>
-      <article class="panel activity-panel" id="activity"><div class="panel-header"><div><div class="section-kicker">ACCOUNT / HISTORY</div><h2>Recent activity</h2></div><button class="text-button" id="clear-history">Clear history <span>↗</span></button></div>
-        <div class="table-wrap"><table><thead><tr><th>TIME</th><th>SIDE</th><th>PRICE</th><th>QTY</th><th>FORECAST</th><th>USDT AFTER</th><th>BTC AFTER</th></tr></thead><tbody id="trade-rows"><tr class="empty-row"><td colspan="7"><span class="empty-icon">⌁</span>No trades yet. Your simulated orders will appear here.</td></tr></tbody></table></div><div class="activity-foot"><span id="trade-count">0 RECORDS</span><span>LOCAL SESSION HISTORY · RESETTABLE</span></div>
-      </article>
-    </section>
-    <footer class="footer"><span> LSTM-PULSE <span class="footer-muted">· EDUCATIONAL PAPER-TRADING ENVIRONMENT</span></span><span>MARKET DATA PROVIDED BY BINANCE PUBLIC STREAM</span></footer>
-  </main>
+<aside class="sidebar">
+<a class="brand" href="#overview" aria-label="LSTM Pulse home"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span class="brand-name">LSTM<span>/PULSE</span></span></a>
+<div class="workspace-label">RESEARCH WORKSPACE</div>
+<nav class="nav" aria-label="Main navigation">
+<a class="nav-item active" href="#overview"><span class="nav-icon">◫</span>Overview</a>
+<a class="nav-item" href="#market"><span class="nav-icon">⌁</span>Market intelligence</a>
+<a class="nav-item" href="#model-lab"><span class="nav-icon">⌘</span>Model laboratory</a>
+<a class="nav-item" href="#trading"><span class="nav-icon">⇄</span>Paper trading</a>
+<a class="nav-item" href="#activity"><span class="nav-icon">↗</span>Trade activity</a>
+</nav>
+<div class="sidebar-bottom">
+<div class="simulation-card"><div class="simulation-title"><span class="live-dot"></span> SIMULATION ONLY</div><p>Virtual funds. No exchange account, API keys or real orders.</p></div>
+<div class="profile"><div class="avatar">LP</div><div><strong>Paper account</strong><small>Local browser session</small></div><span class="profile-menu">···</span></div>
 </div>
-<script type="module" src="app.js"></script>
-</body></html>
+</aside>
+<main class="main">
+<header class="topbar"><div class="breadcrumb">RESEARCH <span>/</span> <b>OVERVIEW</b></div><div class="topbar-right"><span class="market-status"><i class="live-dot"></i><span id="connection-label">Connecting to live market</span></span><span class="top-divider"></span><span class="clock" id="clock">--:--:-- UTC</span><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme" title="Switch theme">☼</button></div></header>
+<section class="page-heading" id="overview"><div><div class="eyebrow"><span class="eyebrow-line"></span> BTC / USDT · MODEL-DRIVEN SIMULATION <span class="version">LAB 02</span></div><h1>Intelligence in <em>motion.</em></h1><p class="subtitle">Observe the market. Inspect the model. Test a strategy without risking capital.</p></div><div class="heading-actions"><span class="pair-pill"><span class="coin-icon">₿</span> BTC <span class="slash">/</span> USDT</span><span class="session-pill"><i class="live-dot"></i> PAPER SESSION</span></div></section>
+<section class="metrics-grid" aria-label="Paper account portfolio">
+<article class="metric-card balance-card"><div class="metric-label">TOTAL PORTFOLIO EQUITY <span class="metric-context">MARKED TO MARKET</span></div><div class="metric-value" id="equity">$10,000.00</div><div class="metric-foot"><span class="neutral-tag" id="equity-change">+0.00%</span><span>Initial capital · 10,000 USDT</span></div><div class="balance-spark" aria-hidden="true"><svg viewBox="0 0 180 54" preserveAspectRatio="none"><path d="M0 42 C18 40 21 25 38 31 S58 43 74 27 S99 32 113 20 S139 30 151 14 S169 20 180 5"/></svg></div></article>
+<article class="metric-card"><div class="metric-label">AVAILABLE BALANCE</div><div class="metric-value" id="usdt">$10,000.00</div><div class="metric-foot"><span class="metric-note">USDT · spendable</span><span class="metric-symbol">◎</span></div></article>
+<article class="metric-card"><div class="metric-label">BTC POSITION</div><div class="metric-value" id="btc">0.000000</div><div class="metric-foot"><span class="metric-note">BTC · spot quantity</span><span class="metric-symbol">₿</span></div></article>
+<article class="metric-card"><div class="metric-label">NET PROFIT / LOSS</div><div class="metric-value" id="pnl">$0.00</div><div class="metric-foot"><span class="metric-note">Since session start</span><span class="metric-symbol">↗</span></div></article>
+</section>
+<section class="content-grid" id="market">
+<article class="panel chart-panel"><div class="panel-header"><div><div class="section-kicker">01 / MARKET INTELLIGENCE</div><h2>BTC / USDT <span class="exchange-label">BINANCE SPOT</span></h2></div><div class="chart-tools"><label class="control-label" for="timeframe-select">CANDLE</label><select id="timeframe-select" class="control-select"><option value="1s" selected>1 second</option><option value="1m">1 minute</option><option value="5m">5 minutes</option><option value="15m">15 minutes</option><option value="1h">1 hour</option></select></div></div>
+<div class="price-row"><div class="current-price" id="market-price">$—</div><div class="price-change" id="market-change">Waiting for live tick</div><div class="price-meta">LAST TICK <span id="last-update">—</span></div></div>
+<div class="chart-wrap"><div class="chart-y-labels"><span id="axis-top">—</span><span id="axis-mid">—</span><span id="axis-bottom">—</span></div><canvas id="price-chart" aria-label="BTC USDT historical close prices and LSTM forecast"></canvas><div class="chart-watermark">PULSE<span> / </span>BTCUSDT</div><div class="chart-empty" id="chart-empty">Waiting for completed historical candles…</div></div>
+<div class="chart-legend"><span><i class="legend-line historical"></i> CLOSED MARKET DATA</span><span><i class="legend-line forecast-line"></i> MODEL PROJECTION</span></div>
+<div class="chart-footer"><span>LIVE TICK <b id="live-feed-state" class="feed-pill">CONNECTING</b></span><span>HISTORICAL <b id="candle-feed-state" class="feed-pill">WAITING</b></span><span>ACTIVE INTERVAL <b id="effective-interval">—</b></span></div><p class="feed-detail" id="candle-feed-detail">Historical candles have not loaded yet.</p>
+</article>
+<article class="panel signal-panel"><div class="panel-header"><div><div class="section-kicker">02 / MODEL OUTPUT</div><h2>Signal monitor</h2></div><span class="model-status" id="model-status"><i class="status-dot"></i><span id="model-status-label">MODEL WAITING</span></span></div>
+<div class="signal-display"><div class="signal-orbit"><div class="orbit-ring"></div><div class="signal-core"><span id="signal-arrow">—</span></div></div><div class="signal-word" id="signal-word">—</div><div class="signal-caption" id="signal-caption">Waiting for a valid model run.</div></div>
+<div class="signal-stats"><div><span>PROJECTED MOVE</span><b id="forecast">—</b></div><div><span>CONFIDENCE</span><b id="confidence">Not calibrated</b></div></div>
+<div class="model-detail" id="model-detail">No training windows yet.</div><div class="model-detail" id="forecast-detail">No forecast available.</div><div class="model-detail" id="prediction-check">Out-of-sample check: waiting for next candle close.</div>
+<div class="signal-note"><span class="note-icon">i</span><p id="signal-note-text">Experimental output only. Forecast confidence is not calibrated.</p></div>
+</article></section>
+<section class="panel model-lab" id="model-lab"><div class="panel-header"><div><div class="section-kicker">03 / MODEL LABORATORY</div><h2>Inside the recurrent cell</h2><p class="panel-subtitle">Live gate activations and hidden-state values from the latest completed forward pass.</p></div><span class="feed-pill" id="model-run-state">WAITING FOR DATA</span></div>
+<div class="model-empty" id="model-empty">Model diagnostics will appear after enough completed candles have loaded and training has run.</div>
+<div class="gate-grid">
+<div class="gate-card"><div class="gate-head"><span>FORGET GATE</span><b>fₜ</b></div><strong id="gate-f">—</strong><div class="gate-track"><i id="gate-f-bar"></i></div><small>Retained cell memory</small></div>
+<div class="gate-card"><div class="gate-head"><span>INPUT GATE</span><b>iₜ</b></div><strong id="gate-i">—</strong><div class="gate-track"><i id="gate-i-bar"></i></div><small>New memory admitted</small></div>
+<div class="gate-card"><div class="gate-head"><span>CANDIDATE STATE</span><b>c̃ₜ</b></div><strong id="gate-c">—</strong><div class="gate-track signed"><i id="gate-c-bar"></i></div><small>Candidate cell content</small></div>
+<div class="gate-card"><div class="gate-head"><span>OUTPUT GATE</span><b>oₜ</b></div><strong id="gate-o">—</strong><div class="gate-track"><i id="gate-o-bar"></i></div><small>Hidden-state exposure</small></div></div>
+<div class="state-readout"><span>INPUT zₜ <b id="state-x">—</b></span><span>CELL cₜ <b id="state-cell">—</b></span><span>HIDDEN hₜ <b id="state-hidden">—</b></span><span>NORMALIZED ŷ <b id="state-y">—</b></span></div>
+</section>
+<section class="panel unroll-panel"><div class="panel-header"><div><div class="section-kicker">04 / SEQUENCE EXPLORER</div><h2>Unrolled LSTM network</h2><p class="panel-subtitle">Inspect each time step. Drag to pan, scroll to zoom, select a node to inspect its state.</p></div><div class="graph-tools"><button id="graph-zoom-out" class="text-button" type="button" aria-label="Zoom out">−</button><button id="graph-zoom-in" class="text-button" type="button" aria-label="Zoom in">+</button><button id="graph-reset" class="text-button" type="button">FIT VIEW</button></div></div>
+<div class="unroll-stage" id="unroll-stage"><canvas id="unroll-canvas" aria-label="Interactive unrolled LSTM sequence visualization"></canvas><div class="graph-empty" id="graph-empty">The sequence graph will populate after the model's first forward pass.</div><div class="unroll-tip" id="unroll-tip" hidden></div></div></section>
+<section class="lower-grid">
+<article class="panel trading-panel" id="trading"><div class="panel-header"><div><div class="section-kicker">05 / EXECUTION SIMULATOR</div><h2>Paper trading desk</h2><p class="panel-subtitle">Manual orders and automated model signals use virtual balances only.</p></div><span class="simulation-tag">VIRTUAL WALLET</span></div>
+<div class="trade-summary"><div><span>ORDER QUANTITY</span><b><input id="order-size" class="inline-input" type="number" min="0.000001" step="0.001" value="0.010000"> <small>BTC</small></b></div><div><span>ESTIMATED NOTIONAL</span><b id="notional">—</b></div></div>
+<div class="wallet-position"><span>POSITION</span><b id="position-state">HOLDING CASH</b><span>REFERENCE PRICE</span><b id="execution-price">Waiting for candle close</b></div>
+<div class="trade-buttons"><button class="trade-button buy" id="buy-btn" disabled>↗ &nbsp; Buy BTC</button><button class="trade-button sell" id="sell-btn" disabled>↘ &nbsp; Sell BTC</button></div>
+<div class="bot-control"><div><strong>Automated execution</strong><small id="bot-description">Stopped · signals are monitor-only</small></div><span class="bot-status stopped" id="bot-status">STOPPED</span></div>
+<div class="bot-actions"><button class="control-button start" id="bot-start" type="button">Start automation</button><button class="control-button" id="bot-stop" type="button" disabled>Stop</button><button class="control-button reset" id="wallet-reset" type="button">Reset wallet</button></div>
+<div class="strategy-readout"><label>BUY ≥ <input id="buy-threshold-input" class="threshold-input" type="number" step="0.01" min="0" value="0.05">%</label><label>SELL ≤ <input id="sell-threshold-input" class="threshold-input" type="number" step="0.01" max="0" value="-0.05">%</label><span>SIMULATED FEE <b>0.10%</b></span></div>
+<div class="risk-note">NO REAL FUNDS · NO API KEYS · NO EXCHANGE ORDERS</div></article>
+<article class="panel activity-panel" id="activity"><div class="panel-header"><div><div class="section-kicker">06 / ACCOUNT JOURNAL</div><h2>Execution history</h2><p class="panel-subtitle">A session-local record of simulated fills and balances after each order.</p></div><button class="text-button" id="clear-history" type="button">Clear history ↗</button></div>
+<div class="table-wrap"><table><thead><tr><th>TIME</th><th>SIDE</th><th>PRICE</th><th>QUANTITY</th><th>FORECAST</th><th>USDT AFTER</th><th>BTC AFTER</th></tr></thead><tbody id="trade-rows"><tr class="empty-row"><td colspan="7">No simulated orders yet. Start automation or place a manual paper order.</td></tr></tbody></table></div><div class="activity-foot"><span id="trade-count">0 RECORDS</span><span>LOCAL SESSION HISTORY · RESETTABLE</span></div></article>
+</section>
+<footer class="footer"><span>LSTM/PULSE <span class="footer-muted">· EDUCATIONAL PAPER-TRADING ENVIRONMENT</span></span><span>PUBLIC MARKET DATA · SIMULATED EXECUTION ONLY</span></footer>
+</main></div><script type="module" src="app.js"></script></body></html>
