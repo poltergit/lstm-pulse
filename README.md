@@ -27,7 +27,7 @@ LSTM-Pulse is an educational BTC/USDT forecasting and automated paper-trading wo
 
 - **`index.html`** — dashboard, account metrics, bot controls, forecast monitor, gate diagnostics and unrolled network panel.
 - **`styles.css`** — responsive Midnight / Daylight design system and workstation interface.
-- **`app.js`** — public market feeds, closed-candle training loop, forecast projection, wallet accounting, strategy evaluation and simulated execution.
+- **`app.js`** — public market feeds, closed-candle training loop, forecast projection, wallet accounting, threshold-based model signals, execution eligibility and simulated fills with live feedback.
 - **`tiny-lstm.js`** — single-cell scalar-input LSTM with forget, input, candidate and output gates and BPTT training.
 - **`unroll-graph.js`** — interactive canvas visualization of sequential LSTM states.
 - **`screenshots/`** — required local test evidence.
@@ -44,8 +44,8 @@ The TinyLSTM implementation is adapted from the reference project. The model is 
 6. Train the TinyLSTM for 30 epochs at a learning rate of 0.005 when a new closed candle arrives.
 7. Recursively feed model-predicted returns into the network to produce a 20-step forecast.
 8. Compare the projected endpoint with the latest closed candle close to calculate forecast percentage movement.
-9. Convert that movement to BUY / SELL / HOLD using the thresholds and available virtual wallet balances.
-10. If the bot is running and a new closed candle has been evaluated, execute an eligible order at that candle's close.
+9. Classify the model projection as BUY / SELL / HOLD using the configured percentage thresholds. This model signal is kept separate from wallet eligibility.
+10. If the bot is running and a new closed candle has been evaluated, check the virtual wallet and simulate an eligible order at that candle's close. If the signal is blocked by insufficient funds or no BTC position, the execution feedback explains why; HOLD and stopped automation are also reported without creating a trade.
 
 The gate monitor exposes the latest forward-pass forget, input, candidate and output values, together with cell and hidden states. The unrolled graph represents the 20 sequence steps and allows inspection of each cell's values.
 
@@ -126,7 +126,7 @@ After capturing, ensure the filenames match the table above. The images can then
 - The displayed MAPE compares recorded one-step predictions with later closed candle values and a repeat-last-close baseline. It is a small rolling diagnostic, not proof of generalization.
 - Public Binance endpoints may be unavailable or rate-limited depending on network, region and provider availability.
 - The virtual wallet and trade log are session-local; persistence is not part of this lab's in-code dummy-account requirement.
-- Automated paper trading is controlled explicitly by Start and Stop. Orders remain simulated only.
+- Automated paper trading is controlled explicitly by Start and Stop. Each newly evaluated closed candle reports whether automation is stopped, the model says HOLD, a simulated order filled, or a signal could not execute because the wallet is ineligible. Only successful simulated fills appear in the trade journal. Orders remain simulated only.
 
 ## Submission checklist
 
