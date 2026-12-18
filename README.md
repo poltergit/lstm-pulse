@@ -12,13 +12,13 @@ LSTM-Pulse is an educational BTC/USDT forecasting and automated paper-trading wo
 | Requirement | Implementation |
 |---|---|
 | JavaScript dummy account: 10,000 USDT and 0 BTC | In-memory wallet initialized in `app.js` |
-| Track USDT, BTC, position, equity and net PnL | Live portfolio readouts; equity marked to latest closed candle |
+| Track USDT, BTC, position, equity and net PnL | Live portfolio readouts; equity marked to latest observed trade tick, with latest closed candle as fallback |
 | Reset account | Reset Wallet stops the bot, restores starting balances and clears session history |
 | TinyLSTM forecasts from closed candles | Adapted `TinyLSTM` with BPTT, return normalization and sliding training windows |
-| BUY / SELL / HOLD thresholds | BUY at or above +0.05%; SELL at or below -0.05%; otherwise HOLD, subject to wallet availability |
+| BUY / SELL / HOLD thresholds | BUY at or above +0.05%; SELL at or below -0.05%; otherwise HOLD; wallet eligibility is checked separately during execution |
 | Simulated execution at latest closed candle | Manual and bot orders use the latest closed candle close, never the live tick price |
 | Order sizing and transaction costs | Configurable fixed BTC quantity; 0.10% simulated fee |
-| Trade history | Timestamp, side, execution price, quantity, forecast change, and post-order USDT/BTC balances |
+| Trade history | Timestamp, side, execution price, quantity, forecast change, fee, AUTO/MANUAL source, and post-order USDT/BTC balances |
 | Bot controls | Start, Stop and Reset Wallet |
 | Live model visualizations | Gate monitor and interactive unrolled sequence graph |
 | Public repository and documentation | Source, setup instructions, parameters and screenshot evidence directory |
@@ -73,7 +73,7 @@ The order quantity can be changed in the paper-trading panel. The BUY signal req
 
 - BUY: deduct `price × quantity + fee` from virtual USDT and add quantity to virtual BTC.
 - SELL: deduct quantity from virtual BTC and credit `price × quantity - fee` to virtual USDT.
-- Equity: `USDT balance + BTC balance × latest closed candle close`.
+- Equity: `USDT balance + BTC balance × latest observed trade tick`; if no live tick has been received, the latest closed candle close is used as a fallback.
 - Net PnL: `current portfolio equity - 10,000 USDT`.
 
 The account and history are held in JavaScript memory for the current page session. Reloading the page starts a fresh wallet. Reset Wallet also stops the bot and clears the trade history.
@@ -81,7 +81,7 @@ The account and history are held in JavaScript memory for the current page sessi
 ## Interface and data availability
 
 - Use the theme control in the top bar to switch between Midnight and Daylight; the preference is saved in the current browser.
-- The live trade WebSocket and historical candle REST feed are tracked separately. A connected live ticker does not imply historical candles are available. Historical candle polling adapts to the selected interval (faster for 1-second data, slower for longer intervals) to avoid repeatedly requesting unchanged candles.
+- The live trade WebSocket and historical candle REST feed are tracked separately. The market headline and portfolio valuation use the latest observed public trade tick; manual and automated simulated orders always execute at the latest completed candle close. A connected live ticker does not imply historical candles are available. Historical candle polling adapts to the selected interval (faster for 1-second data, slower for longer intervals) to avoid repeatedly requesting unchanged candles.
 - The default request is 1-second candles. When the public endpoint returns no completed candles or fewer than the minimum training requirement, the app retries using 1-minute candles and displays the actual interval.
 - The LSTM gate monitor and unrolled network remain in an explicit waiting state until a real forward pass has completed; placeholder values are not presented as live diagnostics.
 
