@@ -28,3 +28,6 @@ html{scroll-padding-top:92px}body{background:radial-gradient(ellipse at 76% 0%,c
 @media(max-width:1050px){.sidebar{height:auto;min-height:66px;gap:18px;padding:12px 20px;flex-wrap:wrap}.nav{order:3;flex-basis:100%;overflow-x:auto;padding-bottom:2px}.main{padding-left:20px;padding-right:20px}.lower-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.sidebar{position:sticky;top:0;z-index:10;gap:12px;padding:10px 14px}.nav{gap:2px}.nav-item{padding:8px 9px;font-size:9px}.nav-icon{display:none}.main{padding:0 14px 20px}.metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.content-grid,.lower-grid{grid-template-columns:1fr}.chart-wrap{height:260px}.gate-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.unroll-stage{height:250px}}
 @media(max-width:460px){.sidebar{gap:8px}.sidebar-bottom{display:none}.nav-item{font-size:8px;padding:7px 8px}.main{padding-left:10px;padding-right:10px}.topbar-right{gap:7px}.clock,.top-divider{display:none}h1{font-size:30px}.metric-card{padding:12px;min-height:102px}.panel{padding:14px}.chart-wrap{height:220px;padding-left:43px}}
+
+/* Chart key: observed close at the forecast boundary. */
+.legend-dot{display:inline-block;width:7px;height:7px;margin:0 8px 0 3px;vertical-align:middle;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
