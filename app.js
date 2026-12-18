@@ -209,6 +209,18 @@ $("sell-threshold-input").addEventListener("change",e=>{const v=Number(e.target.
 $("timeframe-select").addEventListener("change",e=>{if(!MS[e.target.value])return;C.interval=e.target.value;resetModel();S.candles=[];clearTimeout(refreshTimer);refresh()});
 $("clear-history").addEventListener("click",()=>{S.trades=[];tradesUI()});
 const graph=createUnrollGraph({canvas:$("unroll-canvas"),stage:$("unroll-stage"),tip:$("unroll-tip")});
+// Keep the section navigation synchronized with the content currently in view.
+const sectionLinks=[...document.querySelectorAll(".nav-item[href^='#']")];
+const sectionObserver=new IntersectionObserver(entries=>{
+ const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+ if(!visible)return;
+ sectionLinks.forEach(link=>{
+  const active=link.getAttribute("href")==="#"+visible.target.id;
+  link.classList.toggle("active",active);
+  if(active)link.setAttribute("aria-current","location");else link.removeAttribute("aria-current");
+ });
+},{rootMargin:"-22% 0px -62% 0px",threshold:[0,.15,.35,.6]});
+sectionLinks.forEach(link=>{const target=$(link.getAttribute("href").slice(1));if(target)sectionObserver.observe(target)});
 $("graph-zoom-in").addEventListener("click",()=>graph.zoomBy(1.25));$("graph-zoom-out").addEventListener("click",()=>graph.zoomBy(.8));$("graph-reset").addEventListener("click",()=>graph.reset());
 window.addEventListener("resize",drawChart);
 const themeButton=$("theme-toggle");themeButton.addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=next;themeButton.setAttribute("aria-label","Switch to "+(next==="dark"?"light":"dark")+" theme");themeButton.textContent=next==="dark"?"☼":"◐";localStorage.setItem("lstm-pulse-theme",next);drawChart();});
