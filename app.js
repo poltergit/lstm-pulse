@@ -147,7 +147,7 @@ function predictionMetrics(cs){
  $("prediction-check").textContent=S.scored.length+" evaluated · LSTM MAPE "+num(m("p"),4)+"% · repeat-close baseline "+num(m("base"),4)+"%.";
 }
 function tradesUI(){
- const b=$("trade-rows");b.innerHTML=S.trades.length?S.trades.slice(0,40).map(t=>`<tr><td>${t.time}</td><td class="${t.side==="BUY"?"type-buy":"type-sell"}">${t.side}</td><td>${money(t.price)}</td><td>${num(t.qty,6)}</td><td>${t.move>=0?"+":""}${num(t.move,3)}%</td><td>${money(t.fee)}</td><td><span class="source-tag">${t.source==="BOT"?"AUTO":"MANUAL"}</span></td><td>${money(t.usdt)}</td><td>${num(t.btc,6)}</td></tr>`).join(""):'<tr class="empty-row"><td colspan="7">No simulated orders yet. Start the bot or place a manual paper order.</td></tr>';
+ const b=$("trade-rows");b.innerHTML=S.trades.length?S.trades.slice(0,40).map(t=>`<tr><td>${t.time}</td><td class="${t.side==="BUY"?"type-buy":"type-sell"}">${t.side}</td><td>${money(t.price)}</td><td>${num(t.qty,6)}</td><td>${t.move>=0?"+":""}${num(t.move,3)}%</td><td>${money(t.fee)}</td><td><span class="source-tag">${t.source==="BOT"?"AUTO":"MANUAL"}</span></td><td>${money(t.usdt)}</td><td>${num(t.btc,6)}</td></tr>`).join(""):'<tr class="empty-row"><td colspan="9">No simulated orders yet. Start the bot or place a manual paper order.</td></tr>';
  $("trade-count").textContent=S.trades.length+" RECORDS";
  $("clear-history").disabled=!S.trades.length;
 }
