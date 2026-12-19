@@ -1,4 +1,5 @@
 # LSTM-Pulse
+
 ### Predict. Analyze. Simulate.
 
 **LSTM-Pulse** is an educational BTC/USDT forecasting and automated paper-trading workstation built with browser-based JavaScript. It extends the [MSU-IIT BZUI-LSTM-BTCUSDT reference project](https://github.com/msuiit-ph/BZUI-LSTM-BTCUSDT) with a virtual wallet, forecast-driven BUY/SELL/HOLD signals, simulated order execution, portfolio accounting, and inspectable LSTM visualizations.
@@ -41,23 +42,24 @@ The model, strategy, and virtual account run in the browser. The wallet and trad
 
 ## Laboratory requirements coverage
 
-| Laboratory requirement | LSTM-Pulse implementation |
-|---|---|
-| Initialize a dummy account with 10,000 USDT and 0 BTC | In-memory JavaScript wallet starts with exactly 10,000 USDT and 0 BTC. |
-| Track portfolio balances and performance | Dashboard displays available USDT, BTC position, portfolio equity, and net profit/loss. |
-| Reset the dummy account | Reset Wallet stops automation, restores the starting balances, and clears session trade history. |
-| Retain an LSTM forecasting pipeline | TinyLSTM trains on historical closed-candle returns and produces a 20-step projection. |
-| Generate BUY / SELL / HOLD decisions | Forecast movement is compared with configurable BUY and SELL percentage thresholds. |
-| Support automated paper trading | When enabled, the bot evaluates each newly closed candle once and attempts an eligible simulated order. |
-| Simulate order execution and account updates | BUY and SELL orders update virtual balances and account for the simulated fee. |
-| Maintain a trade execution history | Journal records timestamp, side, price, quantity, forecast movement, fee, execution source, and post-trade balances. |
-| Provide trading controls | Start Automation, Stop Automation, manual BUY/SELL, and Reset Wallet controls. |
-| Visualize forecasting and LSTM behavior | Forecast chart, gate diagnostics, recurrent-state values, and an interactive unrolled LSTM sequence graph. |
-| Document setup, parameters, and results | This README describes the workflow, configuration, local setup, testing, limitations, and screenshot evidence. |
+| Laboratory requirement                                | LSTM-Pulse implementation                                                                                            |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Initialize a dummy account with 10,000 USDT and 0 BTC | In-memory JavaScript wallet starts with exactly 10,000 USDT and 0 BTC.                                               |
+| Track portfolio balances and performance              | Dashboard displays available USDT, BTC position, portfolio equity, and net profit/loss.                              |
+| Reset the dummy account                               | Reset Wallet stops automation, restores the starting balances, and clears session trade history.                     |
+| Retain an LSTM forecasting pipeline                   | TinyLSTM trains on historical closed-candle returns and produces a 20-step projection.                               |
+| Generate BUY / SELL / HOLD decisions                  | Forecast movement is compared with configurable BUY and SELL percentage thresholds.                                  |
+| Support automated paper trading                       | When enabled, the bot evaluates each newly closed candle once and attempts an eligible simulated order.              |
+| Simulate order execution and account updates          | BUY and SELL orders update virtual balances and account for the simulated fee.                                       |
+| Maintain a trade execution history                    | Journal records timestamp, side, price, quantity, forecast movement, fee, execution source, and post-trade balances. |
+| Provide trading controls                              | Start Automation, Stop Automation, manual BUY/SELL, and Reset Wallet controls.                                       |
+| Visualize forecasting and LSTM behavior               | Forecast chart, gate diagnostics, recurrent-state values, and an interactive unrolled LSTM sequence graph.           |
+| Document setup, parameters, and results               | This README describes the workflow, configuration, local setup, testing, limitations, and screenshot evidence.       |
 
 ## Features
 
 ### Market intelligence
+
 - BTC/USDT market data from Binance public endpoints.
 - Live last-trade updates through a public WebSocket stream.
 - Historical candlestick data through the public klines REST endpoint.
@@ -66,6 +68,7 @@ The model, strategy, and virtual account run in the browser. The wallet and trad
 - Automatic fallback to 1-minute candles when the requested 1-second history is unavailable or insufficient.
 
 ### LSTM model laboratory
+
 - Browser-based TinyLSTM implementation with forget, input, candidate, and output gates.
 - Backpropagation through time (BPTT) training.
 - Sliding-window training samples based on normalized percentage returns.
@@ -75,6 +78,7 @@ The model, strategy, and virtual account run in the browser. The wallet and trad
 - Interactive unrolled network visualization allows inspection of sequential model states.
 
 ### Paper-trading workstation
+
 - Initial virtual balance of 10,000 USDT and 0 BTC.
 - Editable order quantity and BUY/SELL thresholds.
 - Manual simulated BUY and SELL orders.
@@ -86,6 +90,7 @@ The model, strategy, and virtual account run in the browser. The wallet and trad
 - Reset Wallet restores the initial account state and clears session history.
 
 ### Interface
+
 - Responsive workstation layout.
 - Midnight and Daylight themes.
 - Keyboard focus visibility and reduced-motion support.
@@ -93,17 +98,17 @@ The model, strategy, and virtual account run in the browser. The wallet and trad
 
 ## System architecture
 
-| File | Responsibility |
-|---|---|
-| `index.html` | Application layout, navigation, portfolio metrics, model panels, trading controls, and trade journal. |
-| `styles.css` | Responsive interface, visual design tokens, Midnight/Daylight themes, and accessibility styling. |
-| `app.js` | Market-data connections, candle handling, model training and forecasting orchestration, signal classification, paper-wallet accounting, simulated execution, and UI updates. |
-| `tiny-lstm.js` | Compact JavaScript LSTM cell, forward pass, recurrent-state cache, and BPTT training. |
-| `unroll-graph.js` | Interactive canvas rendering of the unrolled LSTM sequence and its recurrent states. |
-| `tests/tiny-lstm.test.mjs` | Automated tests for forward-pass state values, finite model parameters after training, and safe handling of invalid training targets. |
-| `.github/workflows/test.yml` | Continuous integration workflow for the automated test suite and JavaScript checks. |
-| `PRODUCT.md` | Product purpose, users, constraints, and product principles. |
-| `screenshots/` | Browser evidence captured for the laboratory submission. |
+| File                         | Responsibility                                                                                                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                 | Application layout, navigation, portfolio metrics, model panels, trading controls, and trade journal.                                                                        |
+| `styles.css`                 | Responsive interface, visual design tokens, Midnight/Daylight themes, and accessibility styling.                                                                             |
+| `app.js`                     | Market-data connections, candle handling, model training and forecasting orchestration, signal classification, paper-wallet accounting, simulated execution, and UI updates. |
+| `tiny-lstm.js`               | Compact JavaScript LSTM cell, forward pass, recurrent-state cache, and BPTT training.                                                                                        |
+| `unroll-graph.js`            | Interactive canvas rendering of the unrolled LSTM sequence and its recurrent states.                                                                                         |
+| `tests/tiny-lstm.test.mjs`   | Automated tests for forward-pass state values, finite model parameters after training, and safe handling of invalid training targets.                                        |
+| `.github/workflows/test.yml` | Continuous integration workflow for the automated test suite and JavaScript checks.                                                                                          |
+| `PRODUCT.md`                 | Product purpose, users, constraints, and product principles.                                                                                                                 |
+| `screenshots/`               | Browser evidence captured for the laboratory submission.                                                                                                                     |
 
 The TinyLSTM is a deliberately small educational model adapted from the reference project. It is intended to demonstrate a forecasting workflow and model internals, not to provide a validated trading strategy.
 
@@ -135,11 +140,11 @@ The historical candle polling interval adapts to the selected timeframe to avoid
 
 The forecast movement is compared with two editable percentage thresholds:
 
-| Forecast movement | Model signal |
-|---|---|
-| At or above the BUY threshold | BUY |
-| At or below the SELL threshold | SELL |
-| Between the thresholds | HOLD |
+| Forecast movement              | Model signal |
+| ------------------------------ | ------------ |
+| At or above the BUY threshold  | BUY          |
+| At or below the SELL threshold | SELL         |
+| Between the thresholds         | HOLD         |
 
 The default thresholds are +0.05% for BUY and -0.05% for SELL. The labels are rule-based classifications of the model's projected endpoint; they are not confidence scores.
 
@@ -183,23 +188,23 @@ The wallet and journal are stored in page memory. Refreshing or reopening the pa
 
 ## Configuration and default parameters
 
-| Parameter | Default |
-|---|---:|
-| Trading pair | BTCUSDT |
-| Requested default candle interval | 1 second |
-| Supported candle intervals | 1s, 1m, 5m, 15m, 1h |
-| Fallback interval | 1 minute, when 1-second data is unavailable or insufficient |
-| Historical candle count requested | 300 |
-| LSTM input window | 20 returns |
-| Forecast horizon | 20 steps |
-| Training epochs | 30 |
-| Learning rate | 0.005 |
-| BUY threshold | +0.05% |
-| SELL threshold | -0.05% |
-| Starting virtual USDT | 10,000.00 |
-| Starting virtual BTC | 0 |
-| Default order quantity | 0.01 BTC |
-| Simulated fee | 0.10% per order |
+| Parameter                         |                                                     Default |
+| --------------------------------- | ----------------------------------------------------------: |
+| Trading pair                      |                                                     BTCUSDT |
+| Requested default candle interval |                                                    1 second |
+| Supported candle intervals        |                                         1s, 1m, 5m, 15m, 1h |
+| Fallback interval                 | 1 minute, when 1-second data is unavailable or insufficient |
+| Historical candle count requested |                                                         300 |
+| LSTM input window                 |                                                  20 returns |
+| Forecast horizon                  |                                                    20 steps |
+| Training epochs                   |                                                          30 |
+| Learning rate                     |                                                       0.005 |
+| BUY threshold                     |                                                      +0.05% |
+| SELL threshold                    |                                                      -0.05% |
+| Starting virtual USDT             |                                                   10,000.00 |
+| Starting virtual BTC              |                                                           0 |
+| Default order quantity            |                                                    0.01 BTC |
+| Simulated fee                     |                                             0.10% per order |
 
 BUY/SELL thresholds and order quantity can be adjusted in the dashboard. The candle interval can also be changed using the market panel's interval selector.
 
