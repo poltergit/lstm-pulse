@@ -256,43 +256,9 @@ To stop the local server, return to the terminal and press `Ctrl + C`.
 10. Select Stop Automation to stop bot-initiated orders.
 11. Select Reset Wallet to stop automation, restore the starting dummy account, and clear the session history.
 
-## Testing and verification
-
-### Automated tests
-
-The repository includes a Node.js test suite. From the project root, run:
-
-```bash
-npm test
-```
-
-The current tests cover:
-
-- Forward-pass output and one cached recurrent state per input timestep.
-- Finite forget, input, output, cell, and hidden-state values.
-- Finite model parameters and predictions after repeated BPTT training.
-- Safe handling of a non-finite training target.
-
-The GitHub Actions workflow also runs the project's automated checks on repository changes. Check the **Actions** tab in GitHub for the latest workflow result.
-
-### Browser verification
-
-For a complete demonstration, verify the following in a real browser session:
-
-- [ ] Initial wallet displays 10,000 USDT and 0 BTC.
-- [ ] Live trade data and historical candle data report their connection/availability states.
-- [ ] Forecast chart and model diagnostics populate after a real model forward pass.
-- [ ] Manual BUY and SELL update the wallet and append journal entries.
-- [ ] Automated execution evaluates newly closed candles only while automation is running.
-- [ ] Stop Automation prevents further bot-initiated orders.
-- [ ] Reset Wallet restores 10,000 USDT and 0 BTC, stops the bot, and clears the journal.
-- [ ] The three required screenshot evidence views are present and readable.
-
-The screenshots included with the submission evidence bundle were extracted from the supplied local-browser screen recording. They document the initial portfolio, a paper-trading journal view, the forecast view, and the unrolled network view. They are evidence of the recorded session, not a claim that every checklist item above was independently retested.
-
 ## Submission screenshots
 
-The required evidence is organized in the `screenshots/` directory. The screenshots are captured browser frames from the submitted screen recording, not mockups or generated interface images.
+The required evidence is organized in the `screenshots/` directory. The screenshots are captured browser frames.
 
 ### 1. Dummy account and portfolio summary
 
@@ -355,31 +321,6 @@ lstm-pulse/
 ├── tiny-lstm.js
 └── unroll-graph.js
 ```
-
-## Submission information
-
-- **Repository:** [https://github.com/poltergit/lstm-pulse](https://github.com/poltergit/lstm-pulse)
-- **Branch:** `main`
-- **Course ID:** 9867
-- **Section:** 2
-- **Submission platform:** MOLE
-
-### Final submission checklist
-
-- [x] Public GitHub repository and source code.
-- [x] README setup instructions, architecture, workflow, parameters, limitations, and safety boundary.
-- [x] JavaScript dummy wallet initialized to 10,000 USDT and 0 BTC.
-- [x] Portfolio balance, equity, and PnL tracking.
-- [x] Reset, manual paper trading, and automated Start/Stop controls.
-- [x] Configurable BUY/SELL thresholds and simulated order fees.
-- [x] Trade journal with execution and post-trade account details.
-- [x] LSTM forecast chart, gate diagnostics, and unrolled network visualization.
-- [x] Browser screenshots extracted from the supplied screen recording and packaged as submission evidence.
-- [ ] Extract the screenshot evidence ZIP into the repository's `screenshots/` folder and commit the image files to GitHub.
-- [ ] Run `npm test` locally and confirm the result before final submission.
-- [ ] Verify Reset Wallet and Stop Automation in the browser if not already demonstrated.
-- [ ] Confirm the GitHub Actions workflow is green on the final `main` commit.
-- [ ] Submit the repository URL through MOLE (Course ID 9867, Section 2).
 
 ---
 
